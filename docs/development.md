@@ -74,3 +74,15 @@ STAFF_FIXTURE_EMAIL=you@example.com npm --prefix api run gateway:fixture
 ```
 
 4. Open `http://localhost:5175`. Leaving the three variables unset keeps console routes open in local and test, and closed in production.
+
+## Backup and restore
+
+Both scripts read `MONGODB_URI` from the environment and need the MongoDB Database Tools installed.
+
+```bash
+scripts/backup.sh backups
+scripts/restore.sh backups/<file>.archive.gz
+```
+
+Restore replaces collections in the target database and asks you to type `yes`. Afterwards reapply any
+removal decisions from the support process, then run `db:indexes` before reopening traffic.

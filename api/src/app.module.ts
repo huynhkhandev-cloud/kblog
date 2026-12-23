@@ -6,6 +6,7 @@ import { AppService } from './app.service.js';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { PlatformModule } from './platform/platform.module.js';
 import { AuditModule } from './audit/audit.module.js';
+import { TaxonomyModule } from './taxonomy/taxonomy.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { CursorModule } from './platform/pagination/cursor.module.js';
 import { IdentityModule } from './identity/identity.module.js';
@@ -18,6 +19,7 @@ import { IdentityModule } from './identity/identity.module.js';
     CursorModule,
     AuditModule,
     SettingsModule,
+    TaxonomyModule,
     IdentityModule,
     AuthorizationModule.forRoot(),
   ],

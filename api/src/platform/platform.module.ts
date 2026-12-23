@@ -1,6 +1,7 @@
 import { Global, type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { RequestIdMiddleware } from './request/request.id.middleware.js';
+import { SecurityHeadersMiddleware } from './request/security.headers.middleware.js';
 import { AccessLogMiddleware } from './request/access.log.middleware.js';
 import { ApiExceptionFilter } from './http/api.exception.filter.js';
 import { create_validation_pipe } from './http/validation.pipe.js';
@@ -15,6 +16,6 @@ import { create_validation_pipe } from './http/validation.pipe.js';
 })
 export class PlatformModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware, AccessLogMiddleware).forRoutes('*path');
+    consumer.apply(RequestIdMiddleware, SecurityHeadersMiddleware, AccessLogMiddleware).forRoutes('*path');
   }
 }

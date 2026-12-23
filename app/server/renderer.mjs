@@ -14,6 +14,13 @@ const BASE = '/api/v1'
 const SHARD_SIZE = 5000
 const MAX_CONCURRENT = 2
 const DEADLINE_MS = 90_000
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  ...(process.env.NODE_ENV === 'production' && { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload' }),
+}
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' }
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -170,9 +177,9 @@ createServer(async (request, response) => {
       return
     }
     const result = (await route(pathname)) ?? (await serve_file(pathname)) ?? { status: 200, type: 'text/html; charset=utf-8', body: await html_shell(), cache: 'no-cache' }
-    response.writeHead(result.status, { 'Content-Type': result.type, 'Cache-Control': result.cache, 'X-Content-Type-Options': 'nosniff' }).end(result.body)
+    response.writeHead(result.status, { 'Content-Type': result.type, 'Cache-Control': result.cache, ...SECURITY_HEADERS }).end(result.body)
   } catch (error) {
     const status = error.status === 503 ? 503 : 502
-    response.writeHead(status, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', ...(status === 503 && { 'Retry-After': '30' }) }).end('Temporarily unavailable')
+    response.writeHead(status, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', ...SECURITY_HEADERS, ...(status === 503 && { 'Retry-After': '30' }) }).end('Temporarily unavailable')
   }
 }).listen(PORT, () => process.stdout.write(`renderer on :${PORT}\n`))

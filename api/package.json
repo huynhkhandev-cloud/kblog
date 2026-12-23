@@ -22,6 +22,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "worker:mail": "node dist/identity/mail/worker/mail.worker.main.js",
     "mail:smoke": "nest build && node dist/identity/mail/worker/mail.smoke.main.js",
+    "db:indexes": "node dist/platform/database/indexes.main.js",
     "worker:media": "node dist/media/worker/media.worker.main.js",
     "gateway:fixture": "node scripts/staff.gateway.fixture.mjs"
   },

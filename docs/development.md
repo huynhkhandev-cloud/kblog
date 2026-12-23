@@ -24,6 +24,13 @@ The image worker makes the 480 and 1600 pixel WebP variants for uploaded covers.
 reclaims storage: staged sources of failed uploads after one day, and variants of ready images that no post
 uses after seven days. Without it running, uploads stay `queued` and covers never become ready.
 
+With `NODE_ENV=production` the API and workers do not build indexes at startup. Run this once per release,
+before sending traffic; it only adds indexes and never drops one:
+
+```bash
+npm --prefix api run build && npm --prefix api run db:indexes
+```
+
 ## Verify
 
 ```bash

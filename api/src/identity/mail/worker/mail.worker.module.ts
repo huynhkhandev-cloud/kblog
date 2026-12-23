@@ -1,3 +1,4 @@
+import { mongoose_options } from '../../../platform/database/database.options.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -16,7 +17,7 @@ import { build_smtp_options } from '../transport/smtp.options.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    MongooseModule.forRoot(process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/kbog'),
+    MongooseModule.forRoot(mongoose_options().uri as string, mongoose_options()),
     MongooseModule.forFeature([{ name: MAIL_JOB_MODEL, schema: mail_job_schema }]),
     AuthConfigModule,
     MailModule.forRootAsync({

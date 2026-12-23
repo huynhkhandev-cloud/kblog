@@ -29,6 +29,7 @@ export const public_list_query_schema = page_query_schema.extend({
   author_id: id.optional(), category_id: id.optional(), tag_id: id.optional(),
 }).strict();
 export const post_id_schema = id;
+export const handle_param_schema = z.string().regex(/^[a-z0-9_]{3,30}$/);
 export const slug_param_schema = z.string().min(1).max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 export type CopyBody = z.infer<typeof copy_schema>;

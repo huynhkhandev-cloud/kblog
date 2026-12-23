@@ -23,6 +23,6 @@ import { InteractionsService } from './services/interactions.service.js';
     { provide: CommentsRepository, useClass: CommentsMongoRepository }, { provide: InteractionsRepository, useClass: InteractionsMongoRepository },
     CommentsService, InteractionsService,
   ],
-  exports: [CommentsService, CommentsRepository],
+  exports: [CommentsService, CommentsRepository, InteractionsRepository],
 })
 export class CommunityModule {}

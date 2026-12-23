@@ -10,6 +10,8 @@ import { TaxonomyModule } from './taxonomy/taxonomy.module.js';
 import { PostsModule } from './posts/posts.module.js';
 import { CommunityModule } from './community/community.module.js';
 import { ModerationModule } from './moderation/moderation.module.js';
+import { InsightsModule } from './insights/insights.module.js';
+import { FollowsModule } from './follows/follows.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { CursorModule } from './platform/pagination/cursor.module.js';
 import { IdentityModule } from './identity/identity.module.js';
@@ -20,11 +22,13 @@ import { IdentityModule } from './identity/identity.module.js';
     MongooseModule.forRoot(process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/kbog'),
     PlatformModule,
     CursorModule,
+    InsightsModule,
     AuditModule,
     SettingsModule,
     TaxonomyModule,
     PostsModule,
     CommunityModule,
+    FollowsModule,
     ModerationModule,
     IdentityModule,
     AuthorizationModule.forRoot(),

@@ -7,6 +7,9 @@ import { RolePolicy } from '../../identity/policies/role.policy.js';
 import { CursorCodec } from '../../platform/pagination/cursor.codec.js';
 import type { Page } from '../../platform/pagination/page.domain.js';
 import { build_page, decode_or_400 } from '../../platform/pagination/page.util.js';
+import { PostsRepository } from '../../posts/repositories/posts.repository.js';
+import { PostViewMapper, type PostCardView } from '../../posts/mappers/post.view.mapper.js';
+import { InteractionsRepository } from '../repositories/interactions.repository.js';
 import type { Comment } from '../domain/comment.domain.js';
 import {
   comment_delete_query_schema, comment_page_query_schema, comment_text_schema, id_param_schema, type CommentPageQuery, type CommentTextBody,
@@ -27,7 +30,8 @@ export interface CommentView {
 export class CommunityController {
   constructor(
     private readonly comments: CommentsService, private readonly interactions: InteractionsService,
-    private readonly users: UsersService, private readonly cursors: CursorCodec,
+    private readonly users: UsersService, private readonly cursors: CursorCodec, private readonly edges: InteractionsRepository,
+    private readonly posts: PostsRepository, private readonly views: PostViewMapper,
   ) {}
 
   @Public()
@@ -57,6 +61,18 @@ export class CommunityController {
     @CurrentUser() me: User, @Param('id', { schema: id_param_schema }) id: string, @Query({ schema: comment_delete_query_schema }) query: { version: number },
   ): Promise<void> {
     await this.comments.remove_own(me._id, id, query.version);
+  }
+
+  /** Saved articles still published, newest save first. A page can be shorter than `limit` when saved articles were withdrawn. */
+  @Get('me/bookmarks')
+  @Can(RolePolicy, 'member')
+  async list_bookmarks(@CurrentUser() me: User, @Query({ schema: comment_page_query_schema }) query: CommentPageQuery): Promise<Page<PostCardView>> {
+    const scope = { route: 'list_bookmarks', filters: {}, principal: me._id };
+    const position = decode_or_400(this.cursors, query.cursor, scope);
+    const edges = await this.edges.list_bookmarks({ user_id: me._id, ...(position && { before: { t: new Date(position.t), i: position.i } }), limit: query.limit });
+    const page = build_page(edges, query.limit, this.cursors, scope, (edge) => ({ t: edge.created_at.toISOString(), i: edge._id }));
+    const posts = await this.posts.find_published_by_ids(page.items.map((edge) => edge.post_id));
+    return { items: await this.views.cards(posts), next_cursor: page.next_cursor };
   }
 
   @Get('me/posts/:id/state')

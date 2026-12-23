@@ -30,7 +30,18 @@ export interface StaffPostFilter {
   readonly limit: number;
 }
 
+export interface FeedFilter {
+  readonly author_ids: readonly string[];
+  readonly tag_ids: readonly string[];
+  readonly before?: { readonly t: Date; readonly i: string };
+  readonly limit: number;
+}
+
 export abstract class PostsRepository {
+  /** Published posts by any followed author or carrying any followed tag, once each. */
+  abstract find_feed(filter: FeedFilter): Promise<readonly Post[]>;
+  /** Published posts among `ids`, in the order given. */
+  abstract find_published_by_ids(ids: readonly string[]): Promise<readonly Post[]>;
   abstract find_staff(filter: StaffPostFilter): Promise<readonly Post[]>;
   /** Staff transition at a version, independent of the author. */
   abstract staff_transition(id: string, version: number, from: PostStatus, to: PostStatus): Promise<Post | null>;

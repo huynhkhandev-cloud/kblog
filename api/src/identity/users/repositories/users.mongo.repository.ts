@@ -56,4 +56,13 @@ export class UsersMongoRepository extends UsersRepository {
   async count_active_admins(): Promise<number> {
     return this.model.countDocuments({ role: 'admin', status: 'active' });
   }
+
+  async find_by_handle(handle: string): Promise<User | null> {
+    return (await this.model.findOne({ handle }).lean()) as User | null;
+  }
+
+  async adjust_follow_count(id: string, delta: 1 | -1): Promise<boolean> {
+    const bound = delta === 1 ? { follow_count: { $lt: 500 } } : { follow_count: { $gt: 0 } };
+    return (await this.model.updateOne({ _id: id, ...bound }, { $inc: { follow_count: delta } })).modifiedCount === 1;
+  }
 }

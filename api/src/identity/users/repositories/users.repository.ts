@@ -23,4 +23,7 @@ export abstract class UsersRepository {
   /** Changes role or status at a version and bumps `auth_version`. Null when stale or missing. */
   abstract change_access(id: string, version: number, patch: AccessPatch): Promise<User | null>;
   abstract count_active_admins(): Promise<number>;
+  abstract find_by_handle(handle: string): Promise<User | null>;
+  /** Moves `follow_count` by one within 0..500; returns false when the bound would be crossed. */
+  abstract adjust_follow_count(id: string, delta: 1 | -1): Promise<boolean>;
 }

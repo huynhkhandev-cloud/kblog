@@ -4,6 +4,7 @@ import { CommentsRepository, type QueueFilter } from '../../community/repositori
 import type { Comment } from '../../community/domain/comment.domain.js';
 import { PostsRepository, type StaffPostFilter } from '../../posts/repositories/posts.repository.js';
 import type { Post } from '../../posts/domain/post.domain.js';
+import { ActivityService } from '../../insights/services/activity.service.js';
 import { new_uuid_v7 } from '../../platform/id/uuid.v7.util.js';
 import type { NewAuditEvent } from '../../audit/domain/audit.event.domain.js';
 import type { Report, ReportReason, ReportTarget } from '../domain/report.domain.js';
@@ -29,7 +30,7 @@ export interface Actor {
 export class ModerationService {
   constructor(
     private readonly posts: PostsRepository, private readonly comments: CommentsRepository,
-    private readonly reports: ReportsRepository, private readonly audit: AuditService,
+    private readonly reports: ReportsRepository, private readonly audit: AuditService, private readonly activity: ActivityService,
   ) {}
 
   // ---- reports raised by readers ----
@@ -37,10 +38,12 @@ export class ModerationService {
   /** The first open report per reporter and target returns `created: true`; a repeat returns the original. */
   async report(reporter_id: string, input: NewReportInput): Promise<{ report: Report; created: boolean }> {
     if (!(await this.is_publicly_visible(input.target_type, input.target_id))) throw missing();
-    return this.reports.open_case({
+    const opened = await this.reports.open_case({
       _id: new_uuid_v7(), reporter_id, target_type: input.target_type, target_id: input.target_id, reason: input.reason,
       ...(input.detail && { detail: input.detail }), status: 'open', version: 1, created_at: new Date(),
     });
+    if (opened.created) await this.activity.record('report', reporter_id, opened.report._id);
+    return opened;
   }
 
   list_reports(filter: ReportFilter) {

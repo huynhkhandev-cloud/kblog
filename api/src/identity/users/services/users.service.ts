@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ActivityService } from '../../../insights/services/activity.service.js';
 import { new_uuid_v7 } from '../../../platform/id/uuid.v7.util.js';
 import { DuplicateKeyError } from '../../domain/duplicate.key.error.js';
 import type { User } from '../../domain/user.domain.js';
@@ -27,7 +28,7 @@ function derive_display_name(input: ProviderSignup): string {
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly users: UsersRepository) {}
+  constructor(private readonly users: UsersRepository, @Optional() private readonly activity?: ActivityService) {}
 
   find_by_id(id: string): Promise<User | null> {
     return this.users.find_by_id(id);
@@ -65,23 +66,36 @@ export class UsersService {
     const base = derive_handle_base(email);
     for (let attempt = 0; attempt < (chosen_handle ? 1 : MAX_HANDLE_ATTEMPTS); attempt += 1) {
       if (chosen_handle) {
-        return this.users.create({
+        return this.counted(await this.users.create({
           _id: new_uuid_v7(), email, handle: chosen_handle, display_name: derive_display_name(input), role: 'reader',
           follow_count: 0, auth_version: 1, version: 1, created_at: now, updated_at: now, ...extra,
-        });
+        }));
       }
       const suffix = attempt === 0 ? '' : `_${new_uuid_v7().slice(-4)}`;
       const handle = `${base.slice(0, HANDLE_MAX - suffix.length)}${suffix}`;
       try {
-        return await this.users.create({
+        return this.counted(await this.users.create({
           _id: new_uuid_v7(), email, handle, display_name: derive_display_name(input), role: 'reader',
           follow_count: 0, auth_version: 1, version: 1, created_at: now, updated_at: now, ...extra,
-        });
+        }));
       } catch (error) {
         if (!(error instanceof DuplicateKeyError) || error.key !== 'handle') throw error;
       }
     }
     throw new DuplicateKeyError('handle');
+  }
+
+  private async counted(user: User): Promise<User> {
+    await this.activity?.record('signup', user._id, user._id);
+    return user;
+  }
+
+  find_by_handle(handle: string): Promise<User | null> {
+    return this.users.find_by_handle(handle);
+  }
+
+  adjust_follow_count(id: string, delta: 1 | -1): Promise<boolean> {
+    return this.users.adjust_follow_count(id, delta);
   }
 
   set_password_hash(id: string, password_hash: string): Promise<User | null> {

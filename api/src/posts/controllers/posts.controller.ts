@@ -7,7 +7,7 @@ import { CursorCodec } from '../../platform/pagination/cursor.codec.js';
 import type { Page } from '../../platform/pagination/page.domain.js';
 import { build_page, decode_or_400 } from '../../platform/pagination/page.util.js';
 import {
-  copy_schema, delete_query_schema, own_list_query_schema, post_id_schema, public_list_query_schema, revision_schema, save_copy_schema, slug_param_schema,
+  copy_schema, delete_query_schema, handle_param_schema, own_list_query_schema, post_id_schema, public_list_query_schema, revision_schema, save_copy_schema, slug_param_schema,
   type CopyBody, type OwnListQuery, type PublicListQuery, type RevisionBody, type SaveCopyBody,
 } from '../dto/post.dto.js';
 import { PostsService } from '../services/posts.service.js';
@@ -89,6 +89,12 @@ export class PostsController {
     });
     const page = build_page(rows, query.limit, this.cursors, scope, (row) => ({ t: row.published_at!.toISOString(), i: row._id }));
     return { items: await this.views.cards(page.items), next_cursor: page.next_cursor };
+  }
+
+  @Public()
+  @Get('public/authors/:handle')
+  get_author(@Param('handle', { schema: handle_param_schema }) handle: string) {
+    return this.views.author_by_handle(handle);
   }
 
   @Public()

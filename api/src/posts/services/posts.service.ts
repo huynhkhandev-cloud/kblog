@@ -4,6 +4,7 @@ import { new_uuid_v7 } from '../../platform/id/uuid.v7.util.js';
 import type { Term } from '../../taxonomy/domain/term.domain.js';
 import { TermsRepository } from '../../taxonomy/repositories/terms.repository.js';
 import type { Copy, CopyChange, Post, Snapshot } from '../domain/post.domain.js';
+import { ActivityService } from '../../insights/services/activity.service.js';
 import { PostsRepository, type OwnPostFilter, type PublicPostFilter } from '../repositories/posts.repository.js';
 import { render_markdown } from '../render/markdown.renderer.js';
 import { base_slug, slug_candidate } from '../render/slug.util.js';
@@ -22,7 +23,7 @@ const invalid = (path: string, issue: string) =>
 
 @Injectable()
 export class PostsService {
-  constructor(private readonly posts: PostsRepository, private readonly terms: TermsRepository) {}
+  constructor(private readonly posts: PostsRepository, private readonly terms: TermsRepository, private readonly activity: ActivityService) {}
 
   async create(author_id: string, input: NewCopy): Promise<Post> {
     await this.check_terms(input.category_id, input.tag_ids, false);
@@ -59,8 +60,11 @@ export class PostsService {
     if (!working.category_id) throw invalid('working.category_id', 'Choose a category before publishing.');
     await this.check_terms(working.category_id, working.tag_ids, true);
     const live = this.snapshot(working, working.category_id);
-    if (current.slug) return this.settle(author_id, id, await this.posts.release({ id, author_id, version, live }), current);
-    return this.release_with_slug(current, version, live, working.title);
+    const released = current.slug
+      ? this.settle(author_id, id, await this.posts.release({ id, author_id, version, live }), current)
+      : await this.release_with_slug(current, version, live, working.title);
+    if (!current.published_at) await this.activity.record('first_publish', author_id, id);
+    return released;
   }
 
   async archive(author_id: string, id: string, version: number): Promise<Post> {

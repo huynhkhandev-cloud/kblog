@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import type { Interaction, InteractionKind } from '../domain/interaction.domain.js';
 import { INTERACTIONS_COLLECTION } from '../schemas/interaction.schema.js';
-import { InteractionsRepository } from './interactions.repository.js';
+import { InteractionsRepository, type BookmarkFilter } from './interactions.repository.js';
 
 export const INTERACTIONS_MODEL = INTERACTIONS_COLLECTION;
 
@@ -11,6 +11,15 @@ export const INTERACTIONS_MODEL = INTERACTIONS_COLLECTION;
 export class InteractionsMongoRepository extends InteractionsRepository {
   constructor(@InjectModel(INTERACTIONS_MODEL) private readonly model: Model<Interaction>) {
     super();
+  }
+
+  async list_bookmarks(filter: BookmarkFilter): Promise<readonly Interaction[]> {
+    const before = filter.before;
+    const query: Record<string, unknown> = {
+      user_id: filter.user_id, kind: 'bookmark',
+      ...(before && { $or: [{ created_at: { $lt: before.t } }, { created_at: before.t, _id: { $lt: before.i } }] }),
+    };
+    return (await this.model.find(query).sort({ created_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Interaction[];
   }
 
   async add(interaction: Interaction): Promise<boolean> {

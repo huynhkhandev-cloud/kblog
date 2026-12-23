@@ -4,7 +4,7 @@ import type { Model } from 'mongoose';
 import { rethrow_duplicate } from '../../identity/stores/mongo/mongo.duplicate.util.js';
 import type { CopyChange, Post, PostStatus } from '../domain/post.domain.js';
 import { POSTS_COLLECTION } from '../schemas/post.schema.js';
-import { PostsRepository, type OwnPostFilter, type PublicPostFilter, type ReleaseInput, type StaffPostFilter } from './posts.repository.js';
+import { PostsRepository, type FeedFilter, type OwnPostFilter, type PublicPostFilter, type ReleaseInput, type StaffPostFilter } from './posts.repository.js';
 
 export const POSTS_MODEL = POSTS_COLLECTION;
 
@@ -45,6 +45,22 @@ export class PostsMongoRepository extends PostsRepository {
       ...after_cursor('published_at', filter.before),
     };
     return (await this.model.find(query).sort({ published_at: -1, _id: -1 }).limit(filter.limit + 1).maxTimeMS(2000).lean()) as Post[];
+  }
+
+  async find_feed(filter: FeedFilter): Promise<readonly Post[]> {
+    const follows = [
+      ...(filter.author_ids.length > 0 ? [{ author_id: { $in: [...filter.author_ids] } }] : []),
+      ...(filter.tag_ids.length > 0 ? [{ 'live.tag_ids': { $in: [...filter.tag_ids] } }] : []),
+    ];
+    if (follows.length === 0) return [];
+    const query: Record<string, unknown> = { status: 'published', live: { $exists: true }, $and: [{ $or: follows }, after_cursor('published_at', filter.before)] };
+    return (await this.model.find(query).sort({ published_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Post[];
+  }
+
+  async find_published_by_ids(ids: readonly string[]): Promise<readonly Post[]> {
+    const rows = (await this.model.find({ _id: { $in: [...ids] }, status: 'published', live: { $exists: true } }).lean()) as Post[];
+    const by_id = new Map(rows.map((row) => [row._id, row]));
+    return ids.flatMap((id) => by_id.get(id) ?? []);
   }
 
   async find_staff(filter: StaffPostFilter): Promise<readonly Post[]> {

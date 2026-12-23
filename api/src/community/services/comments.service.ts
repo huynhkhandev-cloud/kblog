@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { new_uuid_v7 } from '../../platform/id/uuid.v7.util.js';
+import { ActivityService } from '../../insights/services/activity.service.js';
 import { PostsRepository } from '../../posts/repositories/posts.repository.js';
 import { SettingsService } from '../../settings/services/settings.service.js';
 import { initial_comment_status, type Comment } from '../domain/comment.domain.js';
@@ -9,7 +10,7 @@ const not_found = () => new NotFoundException({ code: 'not_found', message: 'No 
 
 @Injectable()
 export class CommentsService {
-  constructor(private readonly comments: CommentsRepository, private readonly posts: PostsRepository, private readonly settings: SettingsService) {}
+  constructor(private readonly comments: CommentsRepository, private readonly posts: PostsRepository, private readonly settings: SettingsService, private readonly activity: ActivityService) {}
 
   /** Visible comments of a published post, newest first. */
   async list_public(filter: PublicCommentFilter): Promise<readonly Comment[]> {
@@ -23,6 +24,7 @@ export class CommentsService {
     const now = new Date();
     const comment: Comment = { _id: new_uuid_v7(), post_id, author_id, body, status: initial_comment_status(body), version: 1, created_at: now, updated_at: now };
     await this.comments.insert(comment);
+    await this.activity.record('comment', author_id, comment._id);
     if (comment.status === 'visible') await this.posts.adjust_counter(post_id, 'comment_count', 1);
     return comment;
   }

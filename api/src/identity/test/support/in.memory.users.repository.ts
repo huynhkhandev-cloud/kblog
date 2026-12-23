@@ -48,4 +48,17 @@ export class InMemoryUsersRepository extends UsersRepository {
   async count_active_admins(): Promise<number> {
     return [...this.rows.values()].filter((u) => u.role === 'admin' && u.status === 'active').length;
   }
+
+  async find_by_handle(handle: string): Promise<User | null> {
+    return [...this.rows.values()].find((u) => u.handle === handle) ?? null;
+  }
+
+  async adjust_follow_count(id: string, delta: 1 | -1): Promise<boolean> {
+    const current = this.rows.get(id);
+    if (!current) return false;
+    const next = current.follow_count + delta;
+    if (next < 0 || next > 500) return false;
+    this.rows.set(id, { ...current, follow_count: next });
+    return true;
+  }
 }

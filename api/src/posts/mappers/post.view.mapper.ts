@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { UsersService } from '../../identity/users/services/users.service.js';
 import { TermsRepository } from '../../taxonomy/repositories/terms.repository.js';
 import type { Term } from '../../taxonomy/domain/term.domain.js';
@@ -41,6 +41,13 @@ const to_term = (term: Term): TermRef => ({ id: term._id, kind: term.kind, slug:
 @Injectable()
 export class PostViewMapper {
   constructor(private readonly users: UsersService, private readonly terms: TermsRepository) {}
+
+  /** A byline exists only for an active writer. */
+  async author_by_handle(handle: string): Promise<AuthorRef> {
+    const user = await this.users.find_by_handle(handle);
+    if (!user || user.status !== 'active' || !['author', 'editor', 'admin'].includes(user.role)) throw new NotFoundException({ code: 'not_found', message: 'No such writer.' });
+    return { id: user._id, handle: user.handle, display_name: user.display_name };
+  }
 
   own_post(post: Post): OwnPostView {
     return {

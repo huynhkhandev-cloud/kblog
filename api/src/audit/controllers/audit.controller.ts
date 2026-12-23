@@ -24,7 +24,7 @@ export interface AuditEventView {
   readonly created_at: string;
 }
 
-@Controller('admin/audit')
+@Controller('console/audit')
 export class AuditController {
   constructor(private readonly audit: AuditService, private readonly cursors: CursorCodec) {}
 

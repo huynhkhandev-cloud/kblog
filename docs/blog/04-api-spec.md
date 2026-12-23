@@ -73,29 +73,29 @@ Apply [the naming rules](02-architecture.md#naming-conventions) to payloads and 
 
 | Method and path | Input | Success | Limit | Additional errors | Behavior |
 | --- | --- | --- | --- | --- | --- |
-| `GET /admin/analytics` | `?from*, to*` | `200 Analytics` | staff | 401, 403 | Read daily UTC volumes with zero filling |
-| `GET /admin/posts` | `?status*, cursor, limit` | `200 StaffPostPage` | staff | 401, 403 | List released content in one state |
-| `GET /admin/posts/{id}` | — | `200 StaffPost` | staff | 401, 403, 404 | Inspect the last released snapshot |
-| `POST /admin/posts/{id}/decision` | `PostDecision` | `200 StaffPost` | decide | 401, 403, 404, 409, 413, 415, 422 | Hide a publication or clear its hold to archived |
-| `GET /admin/comments` | `?status*, cursor, limit` | `200 ReviewCommentPage` | staff | 401, 403 | List comments in one queue |
-| `GET /admin/comments/{id}` | — | `200 ReviewComment` | staff | 401, 403, 404 | Inspect a nondeleted comment |
-| `POST /admin/comments/{id}/decision` | `CommentDecision` | `200 ReviewComment` | decide | 401, 403, 404, 409, 413, 415, 422 | Approve or hide a comment |
-| `GET /admin/reports` | `?status*, cursor, limit` | `200 ReportPage` | staff | 401, 403 | List cases by disposition |
-| `GET /admin/reports/{id}` | — | `200 Report` | staff | 401, 403, 404 | Inspect case and target reference |
-| `POST /admin/reports/{id}/decision` | `Disposition` | `200 Report` | decide | 401, 403, 404, 409, 413, 415, 422 | Resolve or dismiss an open case |
+| `GET /console/analytics` | `?from*, to*` | `200 Analytics` | staff | 401, 403 | Read daily UTC volumes with zero filling |
+| `GET /console/posts` | `?status*, cursor, limit` | `200 StaffPostPage` | staff | 401, 403 | List released content in one state |
+| `GET /console/posts/{id}` | — | `200 StaffPost` | staff | 401, 403, 404 | Inspect the last released snapshot |
+| `POST /console/posts/{id}/decision` | `PostDecision` | `200 StaffPost` | decide | 401, 403, 404, 409, 413, 415, 422 | Hide a publication or clear its hold to archived |
+| `GET /console/comments` | `?status*, cursor, limit` | `200 ReviewCommentPage` | staff | 401, 403 | List comments in one queue |
+| `GET /console/comments/{id}` | — | `200 ReviewComment` | staff | 401, 403, 404 | Inspect a nondeleted comment |
+| `POST /console/comments/{id}/decision` | `CommentDecision` | `200 ReviewComment` | decide | 401, 403, 404, 409, 413, 415, 422 | Approve or hide a comment |
+| `GET /console/reports` | `?status*, cursor, limit` | `200 ReportPage` | staff | 401, 403 | List cases by disposition |
+| `GET /console/reports/{id}` | — | `200 Report` | staff | 401, 403, 404 | Inspect case and target reference |
+| `POST /console/reports/{id}/decision` | `Disposition` | `200 Report` | decide | 401, 403, 404, 409, 413, 415, 422 | Resolve or dismiss an open case |
 
 ## Admin only
 
 | Method and path | Input | Success | Limit | Additional errors | Behavior |
 | --- | --- | --- | --- | --- | --- |
-| `GET /admin/users` | `?status, email, cursor, limit` | `200 AccountPage` | staff | 401, 403 | List users with exact email or status filters |
-| `GET /admin/users/{id}` | — | `200 Account` | staff | 401, 403, 404 | Read account access properties |
-| `PATCH /admin/users/{id}` | `AccountChange` | `200 Account` | decide | 401, 403, 404, 409, 413, 415, 422 | Change role, status or both on another verified account |
-| `POST /admin/terms` | `NewTerm` | `201 Term` | decide | 401, 403, 409, 413, 415, 422 | Create a term with a permanent slug |
-| `PATCH /admin/terms/{id}` | `TermChange` | `200 Term` | decide | 401, 403, 404, 409, 413, 415, 422 | Change the name, availability or both for a term |
-| `GET /admin/settings` | — | `200 Settings` | staff | 401, 403 | Load all site settings with their version |
-| `PATCH /admin/settings` | `SettingsChange` | `200 Settings` | decide | 401, 403, 409, 413, 415, 422 | Update selected site settings |
-| `GET /admin/audit` | `?actor_id, action, cursor, limit` | `200 AuditEventPage` | staff | 401, 403 | Search committed staff events |
+| `GET /console/users` | `?status, email, cursor, limit` | `200 AccountPage` | staff | 401, 403 | List users with exact email or status filters |
+| `GET /console/users/{id}` | — | `200 Account` | staff | 401, 403, 404 | Read account access properties |
+| `PATCH /console/users/{id}` | `AccountChange` | `200 Account` | decide | 401, 403, 404, 409, 413, 415, 422 | Change role, status or both on another verified account |
+| `POST /console/terms` | `NewTerm` | `201 Term` | decide | 401, 403, 409, 413, 415, 422 | Create a term with a permanent slug |
+| `PATCH /console/terms/{id}` | `TermChange` | `200 Term` | decide | 401, 403, 404, 409, 413, 415, 422 | Change the name, availability or both for a term |
+| `GET /console/settings` | — | `200 Settings` | staff | 401, 403 | Load all site settings with their version |
+| `PATCH /console/settings` | `SettingsChange` | `200 Settings` | decide | 401, 403, 409, 413, 415, 422 | Update selected site settings |
+| `GET /console/audit` | `?actor_id, action, cursor, limit` | `200 AuditEventPage` | staff | 401, 403 | Search committed staff events |
 
 ## Reads, filtering and ordering
 

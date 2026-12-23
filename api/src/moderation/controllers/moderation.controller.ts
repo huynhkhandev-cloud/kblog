@@ -45,7 +45,7 @@ export class ModerationController {
     return { id: report._id, created_at: report.created_at.toISOString() };
   }
 
-  @Get('admin/reports')
+  @Get('console/reports')
   @Can(RolePolicy, 'staff')
   async list_reports(@Query({ schema: report_list_query_schema }) query: ReportListQuery): Promise<Page<ReportView>> {
     const scope = { route: 'list_reports', filters: { status: query.status } };
@@ -55,13 +55,13 @@ export class ModerationController {
     return { items: page.items.map(report_view), next_cursor: page.next_cursor };
   }
 
-  @Get('admin/reports/:id')
+  @Get('console/reports/:id')
   @Can(RolePolicy, 'staff')
   async get_report(@Param('id', { schema: staff_id_schema }) id: string): Promise<ReportView> {
     return report_view(await this.moderation.get_report(id));
   }
 
-  @Post('admin/reports/:id/decision')
+  @Post('console/reports/:id/decision')
   @HttpCode(200)
   @Can(RolePolicy, 'staff')
   async decide_report(
@@ -70,7 +70,7 @@ export class ModerationController {
     return report_view(await this.moderation.decide_report(id, body, { id: me._id, request_id }));
   }
 
-  @Get('admin/posts')
+  @Get('console/posts')
   @Can(RolePolicy, 'staff')
   async list_staff_posts(@Query({ schema: staff_post_query_schema }) query: StaffPostQuery) {
     const scope = { route: 'list_staff_posts', filters: { status: query.status } };
@@ -81,13 +81,13 @@ export class ModerationController {
     return { items: page.items.map((row, index) => ({ card: cards[index]!, status: row.status, version: row.version, updated_at: row.updated_at.toISOString() })), next_cursor: page.next_cursor };
   }
 
-  @Get('admin/posts/:id')
+  @Get('console/posts/:id')
   @Can(RolePolicy, 'staff')
   async get_staff_post(@Param('id', { schema: staff_id_schema }) id: string) {
     return this.staff_post(await this.moderation.get_post(id));
   }
 
-  @Post('admin/posts/:id/decision')
+  @Post('console/posts/:id/decision')
   @HttpCode(200)
   @Can(RolePolicy, 'staff')
   async decide_post(
@@ -96,7 +96,7 @@ export class ModerationController {
     return this.staff_post(await this.moderation.decide_post(id, body, { id: me._id, request_id }));
   }
 
-  @Get('admin/comments')
+  @Get('console/comments')
   @Can(RolePolicy, 'staff')
   async list_review_comments(@Query({ schema: comment_queue_query_schema }) query: CommentQueueQuery) {
     const scope = { route: 'list_review_comments', filters: { status: query.status } };
@@ -106,13 +106,13 @@ export class ModerationController {
     return { items: await Promise.all(page.items.map((row) => this.review_comment(row))), next_cursor: page.next_cursor };
   }
 
-  @Get('admin/comments/:id')
+  @Get('console/comments/:id')
   @Can(RolePolicy, 'staff')
   async get_review_comment(@Param('id', { schema: staff_id_schema }) id: string) {
     return this.review_comment(await this.moderation.get_comment(id));
   }
 
-  @Post('admin/comments/:id/decision')
+  @Post('console/comments/:id/decision')
   @HttpCode(200)
   @Can(RolePolicy, 'staff')
   async decide_comment(

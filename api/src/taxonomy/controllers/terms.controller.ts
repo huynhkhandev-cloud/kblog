@@ -48,7 +48,7 @@ export class TermsController {
     return to_view(await this.terms.get_by_slug(params.kind, params.slug));
   }
 
-  @Post('admin/terms')
+  @Post('console/terms')
   @HttpCode(201)
   @Can(RolePolicy, 'admin')
   async create_term(
@@ -57,7 +57,7 @@ export class TermsController {
     return to_view(await this.terms.create(body, actor._id, request_id));
   }
 
-  @Patch('admin/terms/:id')
+  @Patch('console/terms/:id')
   @Can(RolePolicy, 'admin')
   async change_term(
     @CurrentUser() actor: User, @RequestId() request_id: string,

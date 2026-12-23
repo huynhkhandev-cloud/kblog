@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { MailModule, SmtpTransport } from '@nestjs/mail';
+import { AuditModule } from '../audit/audit.module.js';
+import { AccountsAdminController } from './users/controllers/accounts.admin.controller.js';
+import { AccountsAdminService } from './users/services/accounts.admin.service.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { AuthConfigModule } from './auth/config/auth.config.module.js';
 import { AUTH_CONFIG } from './auth/config/auth.config.token.js';
@@ -46,6 +49,7 @@ const DAY = 24 * 60 * 60;
   imports: [
     AuthConfigModule,
     SettingsModule,
+    AuditModule,
     MongooseModule.forFeature([
       { name: USER_MODEL, schema: user_schema }, { name: IDENTITY_MODEL, schema: identity_schema },
       { name: MAIL_JOB_MODEL, schema: mail_job_schema }, { name: SESSION_MODEL, schema: session_schema },
@@ -71,7 +75,7 @@ const DAY = 24 * 60 * 60;
       useFactory: (config: AuthConfig) => ({ transport: new SmtpTransport(build_smtp_options(config.smtp)), from: config.mail_from }),
     }),
   ],
-  controllers: [AuthController, OidcController, IdentitiesController, MeController],
+  controllers: [AuthController, OidcController, IdentitiesController, MeController, AccountsAdminController],
   exports: [UsersService],
   providers: [
     { provide: UsersRepository, useClass: UsersMongoRepository },
@@ -79,7 +83,7 @@ const DAY = 24 * 60 * 60;
     { provide: MailOutboxRepository, useClass: MailOutboxMongoRepository },
     { provide: MailSealer, inject: [AUTH_CONFIG], useFactory: (config: AuthConfig) => new MailSealer(config.mail_encryption_key) },
     SessionMongoStore, OidcStateMongoStore, EmailTokenMongoStore, StorageRegistrar,
-    RolePolicy, UsersService, IdentitiesService, CredentialsService, MailOutboxService, OidcAccountPolicy,
+    RolePolicy, UsersService, AccountsAdminService, IdentitiesService, CredentialsService, MailOutboxService, OidcAccountPolicy,
     SessionAuthProvider, KbogOidcAccountResolver, KbogPasswordResetHandler, KbogEmailVerificationHandler,
   ],
 })

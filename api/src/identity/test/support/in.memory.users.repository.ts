@@ -1,6 +1,6 @@
 import { DuplicateKeyError } from '../../domain/duplicate.key.error.js';
 import type { User } from '../../domain/user.domain.js';
-import { UsersRepository, type UserPatch } from '../../users/repositories/users.repository.js';
+import { UsersRepository, type AccessPatch, type AccountFilter, type UserPatch } from '../../users/repositories/users.repository.js';
 
 export class InMemoryUsersRepository extends UsersRepository {
   private readonly rows = new Map<string, User>();
@@ -30,5 +30,22 @@ export class InMemoryUsersRepository extends UsersRepository {
     };
     this.rows.set(id, next);
     return next;
+  }
+
+  async list(filter: AccountFilter): Promise<readonly User[]> {
+    return [...this.rows.values()].filter((u) => (!filter.status || u.status === filter.status) && (!filter.email || u.email === filter.email.toLowerCase()))
+      .sort((a, b) => b.created_at.getTime() - a.created_at.getTime()).slice(0, filter.limit + 1);
+  }
+
+  async change_access(id: string, version: number, patch: AccessPatch): Promise<User | null> {
+    const current = this.rows.get(id);
+    if (!current || current.version !== version) return null;
+    const next: User = { ...current, ...patch, version: version + 1, auth_version: current.auth_version + 1, updated_at: new Date() };
+    this.rows.set(id, next);
+    return next;
+  }
+
+  async count_active_admins(): Promise<number> {
+    return [...this.rows.values()].filter((u) => u.role === 'admin' && u.status === 'active').length;
   }
 }

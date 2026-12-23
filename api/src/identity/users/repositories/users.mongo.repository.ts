@@ -4,7 +4,7 @@ import type { Model } from 'mongoose';
 import type { User } from '../../domain/user.domain.js';
 import { rethrow_duplicate } from '../../stores/mongo/mongo.duplicate.util.js';
 import { USER_COLLECTION, type UserDocument } from '../schemas/user.schema.js';
-import { UsersRepository, type UserPatch } from './users.repository.js';
+import { UsersRepository, type AccessPatch, type AccountFilter, type UserPatch } from './users.repository.js';
 
 export const USER_MODEL = USER_COLLECTION;
 
@@ -36,5 +36,24 @@ export class UsersMongoRepository extends UsersRepository {
     return (await this.model.findByIdAndUpdate(
       id, { $set: { ...patch, updated_at: new Date() }, $inc: { version: 1, ...bump_auth } }, { returnDocument: 'after' },
     ).lean()) as User | null;
+  }
+
+  async list(filter: AccountFilter): Promise<readonly User[]> {
+    const before = filter.before;
+    const query: Record<string, unknown> = {
+      ...(filter.status && { status: filter.status }), ...(filter.email && { email: filter.email.toLowerCase() }),
+      ...(before && { $or: [{ created_at: { $lt: before.t } }, { created_at: before.t, _id: { $lt: before.i } }] }),
+    };
+    return (await this.model.find(query).sort({ created_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as User[];
+  }
+
+  async change_access(id: string, version: number, patch: AccessPatch): Promise<User | null> {
+    return (await this.model.findOneAndUpdate(
+      { _id: id, version }, { $set: { ...patch, updated_at: new Date() }, $inc: { version: 1, auth_version: 1 } }, { returnDocument: 'after' },
+    ).lean()) as User | null;
+  }
+
+  async count_active_admins(): Promise<number> {
+    return this.model.countDocuments({ role: 'admin', status: 'active' });
   }
 }

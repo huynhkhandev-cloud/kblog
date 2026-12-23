@@ -33,14 +33,14 @@ export class SettingsController {
     return to_site(await this.settings.get());
   }
 
-  @Get('admin/settings')
+  @Get('console/settings')
   @Can(RolePolicy, 'staff')
   async get_settings(): Promise<SettingsView> {
     const current = await this.settings.get();
     return { ...to_site(current), version: current.version };
   }
 
-  @Patch('admin/settings')
+  @Patch('console/settings')
   @Can(RolePolicy, 'admin')
   async update_settings(
     @CurrentUser() actor: User, @RequestId() request_id: string, @Body({ schema: settings_change_schema }) body: SettingsChangeBody,

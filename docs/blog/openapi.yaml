@@ -1643,7 +1643,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/analytics:
+  /console/analytics:
     get:
       tags: ["Staff"]
       operationId: "get_analytics"
@@ -1678,7 +1678,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/posts:
+  /console/posts:
     get:
       tags: ["Staff"]
       operationId: "list_staff_posts"
@@ -1715,7 +1715,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/posts/{id}:
+  /console/posts/{id}:
     get:
       tags: ["Staff"]
       operationId: "get_staff_post"
@@ -1750,7 +1750,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/posts/{id}/decision:
+  /console/posts/{id}/decision:
     post:
       tags: ["Staff"]
       operationId: "moderate_post"
@@ -1799,7 +1799,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/comments:
+  /console/comments:
     get:
       tags: ["Staff"]
       operationId: "list_staff_comments"
@@ -1836,7 +1836,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/comments/{id}:
+  /console/comments/{id}:
     get:
       tags: ["Staff"]
       operationId: "get_staff_comment"
@@ -1871,7 +1871,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/comments/{id}/decision:
+  /console/comments/{id}/decision:
     post:
       tags: ["Staff"]
       operationId: "moderate_comment"
@@ -1920,7 +1920,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/reports:
+  /console/reports:
     get:
       tags: ["Staff"]
       operationId: "list_reports"
@@ -1957,7 +1957,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/reports/{id}:
+  /console/reports/{id}:
     get:
       tags: ["Staff"]
       operationId: "get_report"
@@ -1992,7 +1992,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/reports/{id}/decision:
+  /console/reports/{id}/decision:
     post:
       tags: ["Staff"]
       operationId: "close_report"
@@ -2041,7 +2041,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/users:
+  /console/users:
     get:
       tags: ["Admin"]
       operationId: "list_users"
@@ -2080,7 +2080,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/users/{id}:
+  /console/users/{id}:
     get:
       tags: ["Admin"]
       operationId: "get_user"
@@ -2164,7 +2164,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/terms:
+  /console/terms:
     post:
       tags: ["Admin"]
       operationId: "create_term"
@@ -2208,7 +2208,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/terms/{id}:
+  /console/terms/{id}:
     patch:
       tags: ["Admin"]
       operationId: "update_term"
@@ -2258,7 +2258,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/settings:
+  /console/settings:
     get:
       tags: ["Admin"]
       operationId: "get_settings"
@@ -2332,7 +2332,7 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /admin/audit:
+  /console/audit:
     get:
       tags: ["Admin"]
       operationId: "list_audit"

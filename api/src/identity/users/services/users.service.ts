@@ -50,7 +50,7 @@ export class UsersService {
   /** Reader to author, once. Returns false when the account cannot enroll. */
   async enroll_author(id: string, terms_version: string): Promise<boolean> {
     const user = await this.users.find_by_id(id);
-    if (!user || user.role !== 'reader' || user.status !== 'active') return false;
+    if (!user || user.role !== 'reader' || user.status !== 'active' || user.author_since) return false;
     await this.users.update(id, { role: 'author', author_since: new Date(), terms_version });
     return true;
   }

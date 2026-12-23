@@ -25,7 +25,7 @@ The design is complete and the first backend slice is built. Be precise about wh
 | Reports, moderation of posts and comments, account management, audit trail, daily analytics | Built under `/api/v1/console/*` |
 | Cover images (signed upload, WebP worker, public cover route), per-bucket rate limits | Built. Run the worker with `npm --prefix api run worker:media`. Counters are shared through MongoDB |
 | Reader site (`app`) and staff console (`console`) | Built: all routes in docs 06 and 07. A small Node renderer serves `/sitemap.xml`, `/rss.xml` and article metadata; full React server rendering is not built |
-| Telemetry | Not started |
+| Telemetry | Wired through NestJS Observe. It reports only when `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` are set |
 | `app/` and `console/` | Starter projects only. No screens yet |
 
 Not yet verified: the identity code has unit and flow tests against in-memory fakes. The newer modules (posts, community, moderation, follows, insights) have **no tests**, and no MongoDB layer has been **run against a live database**, and the Google, Facebook and KAuth consent screens have not been exercised with real credentials. Mail delivery through Cloudflare Email Sending has been sent and received once.

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ObserveModule, observe_enabled } from './observe/observe.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthorizationModule } from '@nestjs/authorization';
@@ -20,6 +21,8 @@ import { IdentityModule } from './identity/identity.module.js';
 
 @Module({
   imports: [
+    // First, so shutdown flushes telemetry after the other modules have stopped.
+    ObserveModule.forRoot({ enabled: observe_enabled, serviceId: 'kbog-api' }),
     ConfigModule.forRoot({ isGlobal: true }),
     MongooseModule.forRoot(process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/kbog'),
     PlatformModule,

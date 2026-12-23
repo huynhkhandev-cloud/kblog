@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { UsersService } from '../../identity/users/services/users.service.js';
 import { TermsRepository } from '../../taxonomy/repositories/terms.repository.js';
+import { MediaService } from '../../media/services/media.service.js';
 import type { Term } from '../../taxonomy/domain/term.domain.js';
 import type { Copy, Post } from '../domain/post.domain.js';
 
@@ -20,7 +21,17 @@ export interface OwnPostView {
 
 export interface OwnSummaryView { readonly id: string; readonly status: string; readonly title: string; readonly slug?: string; readonly version: number; readonly updated_at: string }
 
+export interface CoverView {
+  readonly id: string;
+  readonly alt: string;
+  readonly small_url: string;
+  readonly large_url: string;
+  readonly small: { readonly width: number; readonly height: number };
+  readonly large: { readonly width: number; readonly height: number };
+}
+
 export interface PostCardView {
+  readonly cover?: CoverView;
   readonly id: string;
   readonly slug: string;
   readonly title: string;
@@ -40,7 +51,7 @@ const to_term = (term: Term): TermRef => ({ id: term._id, kind: term.kind, slug:
 
 @Injectable()
 export class PostViewMapper {
-  constructor(private readonly users: UsersService, private readonly terms: TermsRepository) {}
+  constructor(private readonly users: UsersService, private readonly terms: TermsRepository, private readonly media: MediaService) {}
 
   /** A byline exists only for an active writer. */
   async author_by_handle(handle: string): Promise<AuthorRef> {
@@ -65,6 +76,19 @@ export class PostViewMapper {
     return { ...card!, html: post.live!.html };
   }
 
+  private async cover_view(post: Post): Promise<CoverView | undefined> {
+    const live = post.live!;
+    const media = live.cover_id ? await this.media.find_ready(live.cover_id) : null;
+    const small = media?.variants?.find((v) => v.size === 'small');
+    const large = media?.variants?.find((v) => v.size === 'large');
+    if (!media || !small || !large || !live.cover_alt) return undefined;
+    const base = `${(process.env.APP_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '')}/api/v1/public/posts/${post._id}/covers/${media._id}`;
+    return {
+      id: media._id, alt: live.cover_alt, small_url: `${base}/small`, large_url: `${base}/large`,
+      small: { width: small.width, height: small.height }, large: { width: large.width, height: large.height },
+    };
+  }
+
   /** Resolves authors and terms once per page instead of once per card. */
   async cards(posts: readonly Post[]): Promise<PostCardView[]> {
     const authors = new Map<string, AuthorRef>();
@@ -79,13 +103,18 @@ export class PostViewMapper {
         if (term) terms.set(id, to_term(term));
       }),
     ]);
+    const covers = new Map<string, CoverView>();
+    await Promise.all(posts.filter((p) => p.live?.cover_id).map(async (post) => {
+      const cover = await this.cover_view(post);
+      if (cover) covers.set(post._id, cover);
+    }));
     return posts.map((post) => {
       const live = post.live!;
       return {
         id: post._id, slug: post.slug!, title: live.title, author: authors.get(post.author_id) ?? { id: post.author_id, handle: 'unknown', display_name: 'Unknown' },
         category: terms.get(live.category_id)!, tags: live.tag_ids.map((id) => terms.get(id)).filter((t): t is TermRef => t !== undefined),
         excerpt: live.excerpt, published_at: post.published_at!.toISOString(), live_updated_at: post.live_updated_at!.toISOString(),
-        like_count: post.like_count, comment_count: post.comment_count,
+        like_count: post.like_count, comment_count: post.comment_count, ...(covers.has(post._id) && { cover: covers.get(post._id)! }),
       };
     });
   }

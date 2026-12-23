@@ -5,6 +5,7 @@ import type { Term } from '../../taxonomy/domain/term.domain.js';
 import { TermsRepository } from '../../taxonomy/repositories/terms.repository.js';
 import type { Copy, CopyChange, Post, Snapshot } from '../domain/post.domain.js';
 import { ActivityService } from '../../insights/services/activity.service.js';
+import { MediaService } from '../../media/services/media.service.js';
 import { PostsRepository, type OwnPostFilter, type PublicPostFilter } from '../repositories/posts.repository.js';
 import { render_markdown } from '../render/markdown.renderer.js';
 import { base_slug, slug_candidate } from '../render/slug.util.js';
@@ -16,6 +17,8 @@ export interface NewCopy {
   readonly markdown: string;
   readonly category_id?: string;
   readonly tag_ids: readonly string[];
+  readonly cover_id?: string;
+  readonly cover_alt?: string;
 }
 
 const invalid = (path: string, issue: string) =>
@@ -23,14 +26,16 @@ const invalid = (path: string, issue: string) =>
 
 @Injectable()
 export class PostsService {
-  constructor(private readonly posts: PostsRepository, private readonly terms: TermsRepository, private readonly activity: ActivityService) {}
+  constructor(private readonly posts: PostsRepository, private readonly terms: TermsRepository, private readonly activity: ActivityService, private readonly media: MediaService) {}
 
   async create(author_id: string, input: NewCopy): Promise<Post> {
     await this.check_terms(input.category_id, input.tag_ids, false);
+    await this.check_cover(author_id, input.cover_id, 'working.cover_id');
     const now = new Date();
     const post: Post = {
       _id: new_uuid_v7(), author_id, status: 'draft', version: 1, like_count: 0, comment_count: 0, engagement_revision: 0, created_at: now, updated_at: now,
-      working: { title: input.title, markdown: input.markdown, tag_ids: [...input.tag_ids], ...(input.category_id && { category_id: input.category_id }) },
+      working: { title: input.title, markdown: input.markdown, tag_ids: [...input.tag_ids], ...(input.category_id && { category_id: input.category_id }),
+        ...(input.cover_id && input.cover_alt && { cover_id: input.cover_id, cover_alt: input.cover_alt }) },
     };
     await this.posts.insert(post);
     return post;
@@ -49,6 +54,8 @@ export class PostsService {
 
   async save(author_id: string, id: string, version: number, change: CopyChange): Promise<Post> {
     await this.check_terms(change.category_id ?? undefined, change.tag_ids ?? [], false);
+    if (change.cover_id) await this.check_cover(author_id, change.cover_id, 'working.cover_id');
+    if (change.cover_alt !== undefined && change.cover_id === undefined) throw invalid('working.cover_alt', 'Send cover_alt together with cover_id.');
     return this.settle(author_id, id, await this.posts.save_working(id, author_id, version, change));
   }
 
@@ -59,6 +66,7 @@ export class PostsService {
     if (!working || working.markdown.trim() === '') throw invalid('working.markdown', 'Write something before publishing.');
     if (!working.category_id) throw invalid('working.category_id', 'Choose a category before publishing.');
     await this.check_terms(working.category_id, working.tag_ids, true);
+    await this.check_cover(author_id, working.cover_id, 'working.cover_id');
     const live = this.snapshot(working, working.category_id);
     const released = current.slug
       ? this.settle(author_id, id, await this.posts.release({ id, author_id, version, live }), current)
@@ -77,6 +85,12 @@ export class PostsService {
 
   list_public(filter: PublicPostFilter) {
     return this.posts.find_public(filter);
+  }
+
+  async get_public_by_id(id: string): Promise<Post> {
+    const post = await this.posts.find_by_id(id);
+    if (!post || post.status !== 'published' || !post.live) throw new NotFoundException({ code: 'not_found', message: 'No such article.' });
+    return post;
   }
 
   async get_public(slug: string): Promise<Post> {
@@ -111,6 +125,11 @@ export class PostsService {
     if (known?.status === 'hidden') throw new ConflictException({ code: 'post_locked', message: 'Staff are reviewing this post.' });
     if (known) throw new ConflictException({ code: 'version_conflict', message: 'The post changed since you loaded it.' });
     throw new NotFoundException({ code: 'not_found', message: 'No such post.' });
+  }
+
+  /** A cover must be the author's own, fully processed image. */
+  private async check_cover(author_id: string, cover_id: string | undefined, path: string): Promise<void> {
+    if (cover_id && !(await this.media.find_ready_owned(author_id, cover_id))) throw invalid(path, 'Use one of your own images that has finished processing.');
   }
 
   private async check_terms(category_id: string | undefined, tag_ids: readonly string[], require_active: boolean): Promise<void> {

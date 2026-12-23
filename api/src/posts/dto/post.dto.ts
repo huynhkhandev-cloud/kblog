@@ -11,13 +11,17 @@ export const copy_schema = z.object({
   markdown: z.string().max(MAX_MARKDOWN_LENGTH),
   category_id: id.optional(),
   tag_ids,
-}).strict();
+  cover_id: id.optional(),
+  cover_alt: z.string().trim().min(1).max(160).optional(),
+}).strict().refine((v) => (v.cover_id === undefined) === (v.cover_alt === undefined), { message: 'cover_id and cover_alt go together.' });
 
 const working_change_schema = z.object({
   title: z.string().trim().min(1).max(160).optional(),
   markdown: z.string().max(MAX_MARKDOWN_LENGTH).optional(),
   category_id: id.nullable().optional(),
   tag_ids: tag_ids.optional(),
+  cover_id: id.nullable().optional(),
+  cover_alt: z.string().trim().min(1).max(160).optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, { message: 'Supply at least one field to change.' });
 
 export const save_copy_schema = z.object({ working: working_change_schema, version }).strict();
@@ -29,6 +33,7 @@ export const public_list_query_schema = page_query_schema.extend({
   author_id: id.optional(), category_id: id.optional(), tag_id: id.optional(),
 }).strict();
 export const post_id_schema = id;
+export const size_param_schema = z.enum(['small', 'large']);
 export const handle_param_schema = z.string().regex(/^[a-z0-9_]{3,30}$/);
 export const slug_param_schema = z.string().min(1).max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 

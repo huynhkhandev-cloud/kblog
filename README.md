@@ -23,7 +23,8 @@ The design is complete and the first backend slice is built. Be precise about wh
 | Roles, profile, author enrollment, error body, request ids, cursor pagination | Built and wired |
 | Site settings, taxonomy, posts with Markdown rendering and publishing, comments, likes, bookmarks, follows and feed | Built |
 | Reports, moderation of posts and comments, account management, audit trail, daily analytics | Built under `/api/v1/console/*` |
-| Cover images and media processing, rate limits, telemetry | Not started. Media needs a storage bucket and an image worker |
+| Cover images (signed upload, WebP worker, public cover route), per-bucket rate limits | Built. Run the worker with `npm --prefix api run worker:media`. Limits are in memory per replica |
+| Telemetry | Not started |
 | `app/` and `console/` | Starter projects only. No screens yet |
 
 Not yet verified: the identity code has unit and flow tests against in-memory fakes. The newer modules (posts, community, moderation, follows, insights) have **no tests**, and no MongoDB layer has been **run against a live database**, and the Google, Facebook and KAuth consent screens have not been exercised with real credentials. Mail delivery through Cloudflare Email Sending has been sent and received once.

@@ -1,0 +1,25 @@
+# OS
+.DS_Store
+
+# Dependencies & build output (apply across api/, app/, console/)
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# Env files (keep examples)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Claude Code local state
+.claude/settings.local.json

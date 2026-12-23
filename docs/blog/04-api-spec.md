@@ -8,7 +8,7 @@ Apply [the naming rules](02-architecture.md#naming-conventions) to payloads and 
 
 - Input names refer to closed schemas under `components.schemas` in the contract. `?` introduces query parameters. An asterisk means required. Path parameters are always required. Empty means no response body. For example `GET /api/v1/public/posts?tag_id=0193a5c0-7b3e-7c1a-8f2d-4e6b9a1c3d5f&limit=10` returns a PostCardPage.
 - **Public** GET requests use anonymous projections. On the app origin, authentication POSTs require exact `Origin` and `X-Blog-Request: 1`. Login requires credentials, refresh and logout require the `__Host-blog_rt` cookie. Verification and reset consume the secret in JSON. Login and refresh set the new cookie. Logout clears it. All staff-host calls also require the MFA gateway session.
-- **Member** requires a bearer JWT and an active reader, author, editor or admin. Enrollment is reader-only and checks `can_enroll`. **Writer** requires author, editor or admin and ownership. **Staff** requires editor or admin with console JWT and gateway identity. **Admin** requires admin under the same controls. Both clients can use profile and shared public lookups. [Security](05-auth-and-security.md) specifies issuer and audience checks.
+- **Member** requires a signed-in session cookie and an active reader, author, editor or admin. Enrollment is reader-only and checks `can_enroll`. **Writer** requires author, editor or admin and ownership. **Staff** requires editor or admin with console JWT and gateway identity. **Admin** requires admin under the same controls. Both clients can use profile and shared public lookups. [Security](05-auth-and-security.md) specifies issuer and audience checks.
 - Every operation can return 400, 429, 500 and 503. The tables list remaining possible errors. The client receives `Cache-Control: no-store`. The managed CDN may reuse a successful anonymous get_cover response for 300 seconds under the [public cache policy](02-architecture.md#public-cache-policy). JSON and errors bypass caching. For forward compatibility ignore unknown response properties on consumption. Producers conform to the closed contract. Reject unknown input properties and query keys.
 
 ## Public and session entry points
@@ -142,7 +142,7 @@ Example of an author release round trip with a version conflict after another ta
 
 ```http
 POST /api/v1/me/posts/0193a5c0-7b3e-7c1a-8f2d-4e6b9a1c3d5f/publish HTTP/1.1
-Authorization: Bearer <access-token>
+Cookie: <session cookie set by sign-in>
 Content-Type: application/json
 
 {"version":4}

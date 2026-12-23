@@ -529,10 +529,10 @@ paths:
     post:
       tags: ["Public"]
       operationId: "logout"
-      summary: "Revoke this family and expire its cookie"
+      summary: "End this session and expire its cookie"
       security:
         -
-          Refresh: []
+          Access: []
       x-roles: []
       x-rate-limit: "30/IP/min"
       parameters:
@@ -2330,15 +2330,10 @@ paths:
 components:
   securitySchemes:
     Access:
-      type: "http"
-      scheme: "bearer"
-      bearerFormat: "JWT"
-      description: "Ten-minute JWT with current account and family checks. Staff actions require console audience."
-    Refresh:
       type: "apiKey"
       in: "cookie"
-      name: "__Host-blog_rt"
-      description: "Single-use refresh secret. Logout accepts a known family token."
+      name: "__Host-session"
+      description: "Opaque server-side session in an HttpOnly cookie (see doc 11). The account is loaded on every request. Staff routes also require the gateway assertion."
     StaffGateway:
       type: "apiKey"
       in: "cookie"

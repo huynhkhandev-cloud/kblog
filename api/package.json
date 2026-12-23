@@ -19,14 +19,26 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "worker:mail": "node dist/identity/mail/worker/mail.worker.main.js",
+    "mail:smoke": "nest build && node dist/identity/mail/worker/mail.smoke.main.js"
   },
   "dependencies": {
+    "@nestjs/authentication": "^1.1.0",
+    "@nestjs/authorization": "^1.0.0",
     "@nestjs/common": "^12.0.1",
+    "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",
+    "@nestjs/mail": "^0.0.2",
+    "@nestjs/mongoose": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
+    "cookie": "^1.1.1",
+    "jose": "^6.2.17",
+    "mongoose": "^9.12.2",
+    "openid-client": "^6.9.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",

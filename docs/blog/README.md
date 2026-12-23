@@ -1,6 +1,6 @@
 # Blog platform design
 
-Proposed MVP for a public React publication, a React staff console and one NestJS REST API backed by MongoDB. The design covers 24 user stories, 15 collections and 61 REST operations. The [current state](02-architecture.md#current-state) distinguishes the existing starters from proposed features.
+Proposed MVP for a public React publication, a React staff console and one NestJS REST API backed by MongoDB. The design covers 24 user stories, 15 collections and 60 REST operations. The [current state](02-architecture.md#current-state) distinguishes the existing starters from proposed features.
 
 **Start with the [five owner decisions](10-open-questions.md#decisions-blocking-affected-implementation)** for publication rights, moderation, identity, hosting and privacy. For implementation reviews, use the [naming conventions](02-architecture.md#naming-conventions) and [OpenAPI contract](openapi.yaml) together.
 

@@ -5,6 +5,7 @@ import { UsersService } from '../../users/services/users.service.js';
 import {
   email_only_schema, login_schema, password_reset_confirm_schema, register_schema, token_schema,
 } from '../dto/auth.dto.js';
+import { LoginThrottle } from '../services/login.throttle.js';
 import { CredentialsService } from '../services/credentials.service.js';
 import type { z } from 'zod';
 
@@ -16,6 +17,7 @@ export class AuthController {
     private readonly verification: EmailVerificationService,
     private readonly password_reset: PasswordResetService,
     private readonly users: UsersService,
+    private readonly throttle: LoginThrottle,
   ) {}
 
   @Public()
@@ -29,6 +31,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   async login(@Body({ schema: login_schema }) body: z.infer<typeof login_schema>): Promise<{ user: Profile }> {
+    this.throttle.consume(body.email);
     const found = await this.credentials.verify_credentials(body.email, body.password);
     await this.sign_in.signIn(found.id, { method: 'password' });
     const user = await this.users.find_by_id(found.id);

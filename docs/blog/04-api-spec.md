@@ -1,6 +1,6 @@
 # REST API contract
 
-[OpenAPI 3.1.1](openapi.yaml) defines 61 operations under `/api/v1`. Prefix each path below with that base. Use HTTPS and UTF-8 JSON except for the WebP response and empty bodies. Keep the app and console on their own origins. XML, HTML, storage form POSTs and infrastructure probes are outside this REST surface.
+[OpenAPI 3.1.1](openapi.yaml) defines 60 operations under `/api/v1`. Prefix each path below with that base. Use HTTPS and UTF-8 JSON except for the WebP response and empty bodies. Keep the app and console on their own origins. XML, HTML, storage form POSTs and infrastructure probes are outside this REST surface.
 
 ## How to read the tables
 
@@ -28,9 +28,8 @@ Apply [the naming rules](02-architecture.md#naming-conventions) to payloads and 
 | `POST /public/auth/verify` | `Challenge` | `204 empty` | auth | 403, 409, 413, 415, 422 | Activate a pending reader once |
 | `POST /public/auth/forgot` | `Email` | `202 empty` | mail | 403, 409, 413, 415, 422 | Request a password reset link |
 | `POST /public/auth/reset` | `Reset` | `204 empty` | auth | 403, 409, 413, 415, 422 | Consume reset link and revoke all families |
-| `POST /public/auth/login` | `Login` | `200 Session` | auth | 401, 403, 409, 413, 415, 422 | Start a session for this ingress |
-| `POST /public/auth/refresh` | — | `200 Session` | renew | 401, 403, 409, 422 | Rotate the refresh secret |
-| `POST /public/auth/logout` | — | `204 empty` | renew | 401, 403, 409, 422 | Revoke this family and expire its cookie |
+| `POST /public/auth/login` | `Login` | `200 Session` | auth | 401, 403, 409, 413, 415, 422 | Start a cookie session and return the profile. See [doc 11](11-login-and-provider-linking.md) |
+| `POST /public/auth/logout` | — | `204 empty` | renew | 401, 403, 409, 422 | End this session and expire its cookie |
 
 ## Authenticated members
 

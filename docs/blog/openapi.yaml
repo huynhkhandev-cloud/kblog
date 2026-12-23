@@ -525,50 +525,6 @@ paths:
           $ref: "#/components/responses/Error500"
         "503":
           $ref: "#/components/responses/Error503"
-  /public/auth/refresh:
-    post:
-      tags: ["Public"]
-      operationId: "refresh_session"
-      summary: "Rotate the refresh secret"
-      security:
-        -
-          Refresh: []
-      x-roles: []
-      x-rate-limit: "30/IP/min"
-      parameters:
-        -
-          $ref: "#/components/parameters/Browser"
-        -
-          $ref: "#/components/parameters/Origin"
-      responses:
-        "200":
-          description: "Rotate the refresh secret."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Session"
-          headers:
-            Set-Cookie:
-              description: "New __Host-blog_rt cookie. Secure, HttpOnly, SameSite=Strict, Path=/."
-              required: true
-              schema:
-                type: "string"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "429":
-          $ref: "#/components/responses/Error429"
-        "500":
-          $ref: "#/components/responses/Error500"
-        "503":
-          $ref: "#/components/responses/Error503"
   /public/auth/logout:
     post:
       tags: ["Public"]
@@ -2826,16 +2782,9 @@ components:
       type: "object"
       additionalProperties: false
       properties:
-        access_token:
-          type: "string"
-          minLength: 1
-          maxLength: 4096
-        expires_in:
-          type: "integer"
-          const: 600
         user:
           $ref: "#/components/schemas/Profile"
-      required: ["access_token", "expires_in", "user"]
+      required: ["user"]
     Profile:
       type: "object"
       additionalProperties: false

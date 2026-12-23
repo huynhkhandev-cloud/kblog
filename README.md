@@ -17,7 +17,7 @@ The design is complete and the first backend slice is built. Be precise about wh
 
 | Area | State |
 | --- | --- |
-| Design documents, OpenAPI 3.1 contract (61 operations) | Done, in [`docs/blog`](docs/blog/README.md) |
+| Design documents, OpenAPI 3.1 contract (60 operations) | Done, in [`docs/blog`](docs/blog/README.md) |
 | Sign in with Google, Facebook, KAuth, or email and password | Built in `api/`. Provider linking follows the k-sso account policy |
 | Account verification and password reset by email | Built. A sealed queue and a separate worker deliver over SMTP |
 | Roles, profile, author enrollment, error body, request ids, cursor pagination | Built and wired |

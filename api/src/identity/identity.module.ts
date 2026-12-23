@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { MailModule, SmtpTransport } from '@nestjs/mail';
 import { AuditModule } from '../audit/audit.module.js';
+import { LoginThrottle } from './auth/services/login.throttle.js';
 import { AccountsAdminController } from './users/controllers/accounts.admin.controller.js';
 import { AccountsAdminService } from './users/services/accounts.admin.service.js';
 import { SettingsModule } from '../settings/settings.module.js';
@@ -83,7 +84,7 @@ const DAY = 24 * 60 * 60;
     { provide: MailOutboxRepository, useClass: MailOutboxMongoRepository },
     { provide: MailSealer, inject: [AUTH_CONFIG], useFactory: (config: AuthConfig) => new MailSealer(config.mail_encryption_key) },
     SessionMongoStore, OidcStateMongoStore, EmailTokenMongoStore, StorageRegistrar,
-    RolePolicy, UsersService, AccountsAdminService, IdentitiesService, CredentialsService, MailOutboxService, OidcAccountPolicy,
+    RolePolicy, UsersService, AccountsAdminService, LoginThrottle, IdentitiesService, CredentialsService, MailOutboxService, OidcAccountPolicy,
     SessionAuthProvider, KbogOidcAccountResolver, KbogPasswordResetHandler, KbogEmailVerificationHandler,
   ],
 })

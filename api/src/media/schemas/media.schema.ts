@@ -24,6 +24,7 @@ export const media_schema = new Schema({
   lease_id: { type: String },
   variants: { type: [variant_schema], default: undefined },
   failure_code: { type: String, maxlength: 40 },
+  reclaimed_at: { type: Date },
   created_at: { type: Date, required: true },
   updated_at: { type: Date, required: true },
 }, { collection: MEDIA_COLLECTION, versionKey: false, timestamps: false });

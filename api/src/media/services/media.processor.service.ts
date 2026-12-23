@@ -2,11 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import sharp from 'sharp';
 import { new_uuid_v7 } from '../../platform/id/uuid.v7.util.js';
-import { LEASE_MS, MAX_ATTEMPTS, VARIANT_WIDTHS, type Media, type Variant, type VariantSize } from '../domain/media.domain.js';
+import { FAILED_RETENTION_MS, LEASE_MS, MAX_ATTEMPTS, RECLAIM_BATCH, UNUSED_READY_RETENTION_MS, VARIANT_WIDTHS, type Media, type Variant, type VariantSize } from '../domain/media.domain.js';
 import { MediaRepository } from '../repositories/media.repository.js';
 import { DERIVATIVE_DISK, STAGING_DISK } from '../storage/storage.config.js';
 
 const MAX_PIXELS = 50_000_000;
+const MAX_RECLAIM_PAGES = 5;
 const SIZES = Object.keys(VARIANT_WIDTHS) as VariantSize[];
 
 /** Turns one staged upload into two WebP variants, never upscaling, with metadata stripped. */
@@ -36,6 +37,36 @@ export class MediaProcessorService {
       await this.media.finish_failed(item._id, lease_id, permanent ? error.code : 'processing_failed', !permanent && item.attempts < MAX_ATTEMPTS);
     }
     return true;
+  }
+
+  /**
+   * Removes what nothing can reach any more: staged sources of failed uploads after a day, and variants of
+   * ready images that no post uses after a week. Bounded per call; safe to repeat.
+   */
+  async reclaim(now: Date = new Date()): Promise<{ staged: number; images: number }> {
+    let staged = 0;
+    for (const item of await this.media.list_failed_unreclaimed(new Date(now.getTime() - FAILED_RETENTION_MS), RECLAIM_BATCH)) {
+      await this.staging.delete(item.staging_key);
+      await this.media.mark_failed_reclaimed(item._id, now);
+      staged += 1;
+    }
+    let images = 0;
+    let after = '';
+    // Images still in use stay unreclaimed, so walk past them by id instead of re-reading the same first page.
+    for (let page = 0; page < MAX_RECLAIM_PAGES; page++) {
+      const idle = await this.media.list_ready_unreclaimed(new Date(now.getTime() - UNUSED_READY_RETENTION_MS), after, RECLAIM_BATCH);
+      if (idle.length === 0) break;
+      const used = await this.media.referenced_by_posts(idle.map((item) => item._id));
+      for (const item of idle) {
+        if (used.has(item._id) || !(await this.media.retire_ready(item._id, now))) continue;
+        await this.derivatives.delete((item.variants ?? []).map((variant) => variant.key));
+        images += 1;
+      }
+      after = idle[idle.length - 1]!._id;
+      if (idle.length < RECLAIM_BATCH) break;
+    }
+    if (staged + images > 0) this.logger.log(`reclaimed ${staged} staged uploads and ${images} unused images`);
+    return { staged, images };
   }
 
   private async render(item: Media): Promise<Variant[]> {

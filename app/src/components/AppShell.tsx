@@ -11,7 +11,7 @@ export function AppShell() {
   return (
     <div className="glass-scope shell">
       <Wallpaper />
-      <a className="sr-only" href="#main">Skip to content</a>
+      <a className="sr-only skip-link" href="#main">Skip to content</a>
       <header className="shell-header lg">
         <Link className="brand" to="/">kbo<b>g</b></Link>
         <nav className="nav" aria-label="Main navigation">
@@ -33,7 +33,7 @@ export function AppShell() {
           <Link className="btn btn-primary btn-small" to="/login">Sign in</Link>
         )}
       </header>
-      <main id="main" className="shell-main"><Outlet /></main>
+      <main id="main" tabIndex={-1} className="shell-main"><Outlet /></main>
       <footer className="shell-footer muted">kbog — write, publish, moderate.</footer>
     </div>
   )

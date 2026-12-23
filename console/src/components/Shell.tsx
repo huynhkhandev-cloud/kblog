@@ -24,7 +24,7 @@ export function Shell() {
   return (
     <div className="glass-scope shell">
       <Wallpaper />
-      <a className="sr-only" href="#main">Skip to content</a>
+      <a className="sr-only skip-link" href="#main">Skip to content</a>
       <header className="shell-header lg">
         <span className="brand">kbog <b>console</b></span>
         <nav className="nav" aria-label="Console navigation">
@@ -41,7 +41,7 @@ export function Shell() {
         <button type="button" className="btn btn-ghost btn-small" onClick={toggle} aria-pressed={theme === 'dark'}>{theme === 'dark' ? 'Light' : 'Dark'}</button>
         <button type="button" className="btn btn-ghost btn-small" onClick={() => void sign_out()}>Sign out</button>
       </header>
-      <main id="main" className="shell-main"><Outlet /></main>
+      <main id="main" tabIndex={-1} className="shell-main"><Outlet /></main>
     </div>
   )
 }

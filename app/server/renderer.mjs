@@ -1,0 +1,131 @@
+// Public renderer: serves the built site, sets real 404s, puts article metadata and escaped text in the
+// first response for crawlers, and owns /rss.xml, /sitemap.xml and its shards.
+import { createServer } from 'node:http'
+import { readFile, stat } from 'node:fs/promises'
+import { extname, join, normalize } from 'node:path'
+
+const PORT = Number(process.env.RENDERER_PORT ?? 4173)
+const API = process.env.API_INTERNAL_URL ?? 'http://localhost:3000/api/v1'
+const ORIGIN = (process.env.PUBLIC_ORIGIN ?? `http://localhost:${PORT}`).replace(/\/$/, '')
+const DIST = join(import.meta.dirname, '..', 'dist')
+const SHARD_SIZE = 5000
+const MAX_CONCURRENT = 2
+const DEADLINE_MS = 90_000
+const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' }
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+async function api(path, signal) {
+  const response = await fetch(`${API}${path}`, { signal, headers: { accept: 'application/json' } })
+  if (!response.ok) throw Object.assign(new Error(`API ${response.status}`), { status: response.status })
+  return response.json()
+}
+
+let active = 0
+/** At most two generators at once and 90 seconds per traversal. */
+async function traverse(handler) {
+  if (active >= MAX_CONCURRENT) throw Object.assign(new Error('busy'), { status: 503 })
+  active += 1
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), DEADLINE_MS)
+  try {
+    let cursor
+    do {
+      const page = await api(`/public/posts?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, controller.signal)
+      await handler(page.items)
+      cursor = page.next_cursor
+    } while (cursor)
+  } finally {
+    clearTimeout(timer)
+    active -= 1
+  }
+}
+
+async function sitemap_urls() {
+  const urls = []
+  await traverse(async (items) => { for (const post of items) urls.push({ loc: `${ORIGIN}/posts/${post.slug}`, lastmod: post.live_updated_at ?? post.published_at }) })
+  return urls
+}
+
+const xml = (body, type = 'application/xml') => ({ status: 200, type: `${type}; charset=utf-8`, body, cache: 'public, max-age=300' })
+
+async function sitemap_index() {
+  const urls = await sitemap_urls()
+  const shards = Math.max(1, Math.ceil(urls.length / SHARD_SIZE))
+  const entries = Array.from({ length: shards }, (_, i) => `<sitemap><loc>${ORIGIN}/sitemap-${i + 1}.xml</loc></sitemap>`).join('')
+  return xml(`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</sitemapindex>`)
+}
+
+async function sitemap_shard(n) {
+  const urls = await sitemap_urls()
+  const slice = urls.slice((n - 1) * SHARD_SIZE, n * SHARD_SIZE)
+  if (n > 1 && slice.length === 0) return { status: 404, type: 'text/plain', body: 'Not found', cache: 'no-store' }
+  const home = n === 1 ? `<url><loc>${ORIGIN}/</loc></url>` : ''
+  const rows = slice.map((u) => `<url><loc>${esc(u.loc)}</loc><lastmod>${esc(u.lastmod)}</lastmod></url>`).join('')
+  return xml(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${home}${rows}</urlset>`)
+}
+
+async function rss() {
+  const [site, page] = await Promise.all([api('/public/site'), api('/public/posts?limit=20')])
+  const items = page.items.map((p) => `<item><title>${esc(p.title)}</title><link>${ORIGIN}/posts/${esc(p.slug)}</link><guid>${ORIGIN}/posts/${esc(p.slug)}</guid><pubDate>${new Date(p.published_at).toUTCString()}</pubDate><description>${esc(p.excerpt)}</description></item>`).join('')
+  return xml(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${esc(site.site_name)}</title><link>${ORIGIN}/</link><description>${esc(site.description)}</description>${items}</channel></rss>`, 'application/rss+xml')
+}
+
+let shell
+async function html_shell() {
+  shell ??= await readFile(join(DIST, 'index.html'), 'utf8')
+  return shell
+}
+
+/** Article pages: real 404 for missing posts, title, description, canonical link and escaped text for crawlers. */
+async function article_page(slug) {
+  const template = await html_shell()
+  let post
+  try {
+    post = await api(`/public/posts/${encodeURIComponent(slug)}`)
+  } catch (error) {
+    if (error.status === 404) return { status: 404, type: 'text/html; charset=utf-8', body: template.replace('<title>kbog</title>', '<title>Not found · kbog</title>'), cache: 'no-store' }
+    throw error
+  }
+  const head = `<title>${esc(post.title)} · kbog</title><meta name="description" content="${esc(post.excerpt)}"><link rel="canonical" href="${ORIGIN}/posts/${esc(post.slug)}"><meta property="og:title" content="${esc(post.title)}"><meta property="og:type" content="article">`
+  const text = `<noscript><article><h1>${esc(post.title)}</h1><p>${esc(post.author.display_name)}</p><p>${esc(post.excerpt)}</p></article></noscript>`
+  const body = template.replace('<title>kbog</title>', head).replace('<div id="root"></div>', `<div id="root"></div>${text}`)
+  return { status: 200, type: 'text/html; charset=utf-8', body, cache: 'public, max-age=30' }
+}
+
+async function route(pathname) {
+  if (pathname === '/rss.xml') return rss()
+  if (pathname === '/sitemap.xml') return sitemap_index()
+  const shard = /^\/sitemap-(\d+)\.xml$/.exec(pathname)
+  if (shard) return sitemap_shard(Number(shard[1]))
+  const article = /^\/posts\/([^/]+)$/.exec(pathname)
+  if (article) return article_page(decodeURIComponent(article[1]))
+  return undefined
+}
+
+async function serve_file(pathname) {
+  const target = normalize(join(DIST, pathname))
+  if (!target.startsWith(DIST)) return undefined
+  try {
+    if (!(await stat(target)).isFile()) return undefined
+    const immutable = pathname.startsWith('/assets/')
+    return { status: 200, type: TYPES[extname(target)] ?? 'application/octet-stream', body: await readFile(target), cache: immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=300' }
+  } catch {
+    return undefined
+  }
+}
+
+createServer(async (request, response) => {
+  try {
+    const { pathname } = new URL(request.url ?? '/', ORIGIN)
+    if (pathname.startsWith('/api/')) {
+      response.writeHead(404).end()
+      return
+    }
+    const result = (await route(pathname)) ?? (await serve_file(pathname)) ?? { status: 200, type: 'text/html; charset=utf-8', body: await html_shell(), cache: 'no-cache' }
+    response.writeHead(result.status, { 'Content-Type': result.type, 'Cache-Control': result.cache, 'X-Content-Type-Options': 'nosniff' }).end(result.body)
+  } catch (error) {
+    const status = error.status === 503 ? 503 : 502
+    response.writeHead(status, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', ...(status === 503 && { 'Retry-After': '30' }) }).end('Temporarily unavailable')
+  }
+}).listen(PORT, () => process.stdout.write(`renderer on :${PORT}\n`))

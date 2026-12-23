@@ -30,3 +30,13 @@ npm run verify                   # build and test api, app and console
 ## Layout rules
 
 Files are named `<subject>.<role>.ts` with dotted stems and live in a subfolder named for their role. Tests sit in each feature's own `test/` folder, mirroring the source folders. See [docs/blog/02-architecture.md](blog/02-architecture.md). Login design: [docs/blog/11-login-and-provider-linking.md](blog/11-login-and-provider-linking.md).
+
+## Public renderer (sitemap, RSS, article metadata)
+
+After `npm --prefix app run build`, run the renderer next to the API:
+
+```bash
+API_INTERNAL_URL=http://localhost:3000/api/v1 PUBLIC_ORIGIN=http://localhost:4173 npm --prefix app run serve
+```
+
+It serves the built site, returns a real 404 for a missing article, puts the title, description and canonical link in the first response, and owns `/rss.xml`, `/sitemap.xml` and its shards. Pages are still drawn by React in the browser; only the metadata and a `noscript` summary come from the server.

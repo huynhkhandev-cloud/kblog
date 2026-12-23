@@ -35,5 +35,7 @@ export abstract class PostsRepository {
   /** Releases a snapshot. Throws `DuplicateKeyError('slug')` when the candidate slug is taken. */
   abstract release(input: ReleaseInput): Promise<Post | null>;
   abstract set_status(id: string, author_id: string, version: number, from: readonly PostStatus[], to: PostStatus): Promise<Post | null>;
+  /** Adjusts a denormalized counter. Never lets it go below zero. */
+  abstract adjust_counter(id: string, field: 'like_count' | 'comment_count', delta: 1 | -1): Promise<void>;
   abstract tombstone(id: string, author_id: string, version: number): Promise<boolean>;
 }

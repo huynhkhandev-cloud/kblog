@@ -90,6 +90,12 @@ export class PostsMongoRepository extends PostsRepository {
     ).lean()) as Post | null;
   }
 
+  async adjust_counter(id: string, field: 'like_count' | 'comment_count', delta: 1 | -1): Promise<void> {
+    await this.model.updateOne(
+      { _id: id, ...(delta < 0 && { [field]: { $gt: 0 } }) }, { $inc: { [field]: delta, engagement_revision: 1 } },
+    );
+  }
+
   async tombstone(id: string, author_id: string, version: number): Promise<boolean> {
     const now = new Date();
     const result = await this.model.updateOne(

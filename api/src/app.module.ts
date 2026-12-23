@@ -8,6 +8,7 @@ import { PlatformModule } from './platform/platform.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { TaxonomyModule } from './taxonomy/taxonomy.module.js';
 import { PostsModule } from './posts/posts.module.js';
+import { CommunityModule } from './community/community.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { CursorModule } from './platform/pagination/cursor.module.js';
 import { IdentityModule } from './identity/identity.module.js';
@@ -22,6 +23,7 @@ import { IdentityModule } from './identity/identity.module.js';
     SettingsModule,
     TaxonomyModule,
     PostsModule,
+    CommunityModule,
     IdentityModule,
     AuthorizationModule.forRoot(),
   ],

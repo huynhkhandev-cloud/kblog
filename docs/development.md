@@ -86,3 +86,12 @@ scripts/restore.sh backups/<file>.archive.gz
 
 Restore replaces collections in the target database and asks you to type `yes`. Afterwards reapply any
 removal decisions from the support process, then run `db:indexes` before reopening traffic.
+
+## Latency probe
+
+`scripts/bench.mjs` sends read-only requests to the public API and prints p50, p95 and p99 per route plus
+status counts (429 shows the rate limit working). It sends no credentials and writes nothing:
+
+```bash
+node scripts/bench.mjs http://127.0.0.1:3000/api/v1 200 10
+```

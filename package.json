@@ -1,0 +1,12 @@
+{
+  "name": "kbog",
+  "private": true,
+  "description": "Workspace root: shared git hooks only. Each package (api, app, console) has its own dependencies.",
+  "scripts": {
+    "prepare": "husky",
+    "verify": "sh scripts/verify.sh"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

@@ -20,11 +20,13 @@ The design is complete and the first backend slice is built. Be precise about wh
 | Design documents, OpenAPI 3.1 contract (61 operations) | Done, in [`docs/blog`](docs/blog/README.md) |
 | Sign in with Google, Facebook, KAuth, or email and password | Built in `api/`. Provider linking follows the k-sso account policy |
 | Account verification and password reset by email | Built. A sealed queue and a separate worker deliver over SMTP |
-| Roles, profile, author enrollment, error body, cursor pagination, audit trail | Built; audit and pagination are not wired into routes yet |
-| Terms, posts, Markdown rendering, media, comments, reports, moderation, analytics | Planned. See the [implementation plan](docs/blog/08-implementation-plan.md) |
+| Roles, profile, author enrollment, error body, request ids, cursor pagination | Built and wired |
+| Site settings, taxonomy, posts with Markdown rendering and publishing, comments, likes, bookmarks, follows and feed | Built |
+| Reports, moderation of posts and comments, account management, audit trail, daily analytics | Built under `/api/v1/console/*` |
+| Cover images and media processing, rate limits, telemetry | Not started. Media needs a storage bucket and an image worker |
 | `app/` and `console/` | Starter projects only. No screens yet |
 
-Not yet verified: the MongoDB layer has been type-checked and tested against in-memory fakes, **not run against a live database**, and the Google, Facebook and KAuth consent screens have not been exercised with real credentials. Mail delivery through Cloudflare Email Sending has been sent and received once.
+Not yet verified: the identity code has unit and flow tests against in-memory fakes. The newer modules (posts, community, moderation, follows, insights) have **no tests**, and no MongoDB layer has been **run against a live database**, and the Google, Facebook and KAuth consent screens have not been exercised with real credentials. Mail delivery through Cloudflare Email Sending has been sent and received once.
 
 ## Architecture
 

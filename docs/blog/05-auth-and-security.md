@@ -6,6 +6,8 @@ See [identity records](03-data-model.md#identity), [route groups](04-api-spec.md
 
 ## Account and session flows
 
+> **As built.** The two diagrams and the token table below describe the original access-JWT plus rotating-refresh design, which was not shipped. The API issues one HttpOnly cookie session (`__Host-session`, Secure, Path=/, no Domain) that is looked up on every request, so there is no refresh route, no bearer token and no `X-Blog-Request` marker. Login answers `200 {user}`, logout `204`. Verification, recovery, registration (always `202`), password rules, throttling and staff-gateway checks stay as written. See [11](11-login-and-provider-linking.md) and [04](04-api-spec.md).
+
 ```mermaid
 sequenceDiagram
     actor Member

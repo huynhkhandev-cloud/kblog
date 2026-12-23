@@ -32,6 +32,8 @@ export function EditorPage() {
   const busy = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const area = useRef<HTMLTextAreaElement>(null)
+  /** Timers must call the newest save, whose closure holds the post created by an earlier save. */
+  const latest_save = useRef<() => Promise<OwnPost | undefined>>(async () => undefined)
 
   useEffect(() => {
     if (loaded.data) { set_post(loaded.data); set_copy({ ...EMPTY, ...loaded.data.working, tag_ids: loaded.data.working.tag_ids ?? [] }) }
@@ -42,12 +44,12 @@ export function EditorPage() {
     changed.current = { ...changed.current, ...patch }
     set_status('dirty')
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => void save(), AUTOSAVE_MS)
+    timer.current = setTimeout(() => void latest_save.current(), AUTOSAVE_MS)
   }
 
   /** One request at a time, only changed fields, always with the last version the server acknowledged. */
   const save = useCallback(async (): Promise<OwnPost | undefined> => {
-    if (busy.current) { timer.current = setTimeout(() => void save(), 500); return undefined }
+    if (busy.current) { timer.current = setTimeout(() => void latest_save.current(), 500); return undefined }
     const patch = changed.current
     if (Object.keys(patch).length === 0 && post) return post
     busy.current = true
@@ -79,6 +81,7 @@ export function EditorPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post, copy, navigate])
 
+  useEffect(() => { latest_save.current = save }, [save])
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const reload_latest = async () => {

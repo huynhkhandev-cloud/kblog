@@ -37,7 +37,7 @@
     "@nestjs/storage": "^1.0.0",
     "@nestjs/throttler": "^6.8.0",
     "cookie": "^1.1.1",
-    "jose": "^6.2.17",
+    "jose": "^6.3.1",
     "markdown-it": "^15.2.1",
     "mongoose": "^9.12.2",
     "openid-client": "^6.9.0",

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ObserveModule, observe_enabled } from './observe/observe.js';
+import { StaffGatewayModule } from './platform/gateway/staff.gateway.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthorizationModule } from '@nestjs/authorization';
@@ -37,6 +38,7 @@ import { IdentityModule } from './identity/identity.module.js';
     FollowsModule,
     ModerationModule,
     IdentityModule,
+    StaffGatewayModule,
     RateLimitModule,
     AuthorizationModule.forRoot(),
   ],

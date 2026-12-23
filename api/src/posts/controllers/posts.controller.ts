@@ -1,0 +1,99 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { CurrentUser, Public } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
+import type { User } from '../../identity/domain/user.domain.js';
+import { RolePolicy } from '../../identity/policies/role.policy.js';
+import { CursorCodec } from '../../platform/pagination/cursor.codec.js';
+import type { Page } from '../../platform/pagination/page.domain.js';
+import { build_page, decode_or_400 } from '../../platform/pagination/page.util.js';
+import {
+  copy_schema, delete_query_schema, own_list_query_schema, post_id_schema, public_list_query_schema, revision_schema, save_copy_schema, slug_param_schema,
+  type CopyBody, type OwnListQuery, type PublicListQuery, type RevisionBody, type SaveCopyBody,
+} from '../dto/post.dto.js';
+import { PostsService } from '../services/posts.service.js';
+import { PostViewMapper, type ArticleView, type OwnPostView, type OwnSummaryView, type PostCardView } from '../mappers/post.view.mapper.js';
+
+@Controller()
+export class PostsController {
+  constructor(private readonly posts: PostsService, private readonly cursors: CursorCodec, private readonly views: PostViewMapper) {}
+
+  @Get('me/posts')
+  @Can(RolePolicy, 'writer')
+  async list_own_posts(@CurrentUser() me: User, @Query({ schema: own_list_query_schema }) query: OwnListQuery): Promise<Page<OwnSummaryView>> {
+    const scope = { route: 'list_own_posts', filters: { status: query.status }, principal: me._id };
+    const position = decode_or_400(this.cursors, query.cursor, scope);
+    const rows = await this.posts.list_own({
+      author_id: me._id, ...(query.status && { status: query.status }), ...(position && { before: { t: new Date(position.t), i: position.i } }), limit: query.limit,
+    });
+    const page = build_page(rows, query.limit, this.cursors, scope, (row) => ({ t: row.updated_at.toISOString(), i: row._id }));
+    return { items: page.items.map((row) => this.views.own_summary(row)), next_cursor: page.next_cursor };
+  }
+
+  @Post('me/posts')
+  @HttpCode(201)
+  @Can(RolePolicy, 'writer')
+  async create_post(@CurrentUser() me: User, @Body({ schema: copy_schema }) body: CopyBody): Promise<OwnPostView> {
+    return this.views.own_post(await this.posts.create(me._id, body));
+  }
+
+  @Get('me/posts/:id')
+  @Can(RolePolicy, 'writer')
+  async get_own_post(@CurrentUser() me: User, @Param('id', { schema: post_id_schema }) id: string): Promise<OwnPostView> {
+    return this.views.own_post(await this.posts.get_own(me._id, id));
+  }
+
+  @Patch('me/posts/:id')
+  @Can(RolePolicy, 'writer')
+  async save_post(
+    @CurrentUser() me: User, @Param('id', { schema: post_id_schema }) id: string, @Body({ schema: save_copy_schema }) body: SaveCopyBody,
+  ): Promise<OwnPostView> {
+    return this.views.own_post(await this.posts.save(me._id, id, body.version, body.working));
+  }
+
+  @Post('me/posts/:id/publish')
+  @HttpCode(200)
+  @Can(RolePolicy, 'writer')
+  async publish_post(
+    @CurrentUser() me: User, @Param('id', { schema: post_id_schema }) id: string, @Body({ schema: revision_schema }) body: RevisionBody,
+  ): Promise<OwnPostView> {
+    return this.views.own_post(await this.posts.publish(me._id, id, body.version));
+  }
+
+  @Post('me/posts/:id/archive')
+  @HttpCode(200)
+  @Can(RolePolicy, 'writer')
+  async archive_post(
+    @CurrentUser() me: User, @Param('id', { schema: post_id_schema }) id: string, @Body({ schema: revision_schema }) body: RevisionBody,
+  ): Promise<OwnPostView> {
+    return this.views.own_post(await this.posts.archive(me._id, id, body.version));
+  }
+
+  @Delete('me/posts/:id')
+  @HttpCode(204)
+  @Can(RolePolicy, 'writer')
+  async delete_post(
+    @CurrentUser() me: User, @Param('id', { schema: post_id_schema }) id: string, @Query({ schema: delete_query_schema }) query: { version: number },
+  ): Promise<void> {
+    await this.posts.remove(me._id, id, query.version);
+  }
+
+  @Public()
+  @Get('public/posts')
+  async list_posts(@Query({ schema: public_list_query_schema }) query: PublicListQuery): Promise<Page<PostCardView>> {
+    const scope = { route: 'list_posts', filters: { q: query.q, author_id: query.author_id, category_id: query.category_id, tag_id: query.tag_id } };
+    const position = decode_or_400(this.cursors, query.cursor, scope);
+    const rows = await this.posts.list_public({
+      ...(query.q && { q: query.q }), ...(query.author_id && { author_id: query.author_id }),
+      ...(query.category_id && { category_id: query.category_id }), ...(query.tag_id && { tag_id: query.tag_id }),
+      ...(position && { before: { t: new Date(position.t), i: position.i } }), limit: query.limit,
+    });
+    const page = build_page(rows, query.limit, this.cursors, scope, (row) => ({ t: row.published_at!.toISOString(), i: row._id }));
+    return { items: await this.views.cards(page.items), next_cursor: page.next_cursor };
+  }
+
+  @Public()
+  @Get('public/posts/:slug')
+  async get_article(@Param('slug', { schema: slug_param_schema }) slug: string): Promise<ArticleView> {
+    return this.views.article(await this.posts.get_public(slug));
+  }
+}

@@ -72,6 +72,7 @@ const DAY = 24 * 60 * 60;
     }),
   ],
   controllers: [AuthController, OidcController, IdentitiesController, MeController],
+  exports: [UsersService],
   providers: [
     { provide: UsersRepository, useClass: UsersMongoRepository },
     { provide: IdentitiesRepository, useClass: IdentitiesMongoRepository },

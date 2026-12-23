@@ -25,4 +25,9 @@ export class AuditMongoRepository extends AuditRepository {
     };
     return (await this.model.find(query).sort({ created_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as AuditEvent[];
   }
+
+  async find_from(from: Date | undefined, limit: number): Promise<readonly AuditEvent[]> {
+    const query = from ? { created_at: { $gte: from } } : {};
+    return (await this.model.find(query).sort({ created_at: 1, _id: 1 }).limit(limit).lean()) as AuditEvent[];
+  }
 }

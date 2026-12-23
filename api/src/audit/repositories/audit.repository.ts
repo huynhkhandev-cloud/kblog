@@ -12,4 +12,6 @@ export abstract class AuditRepository {
   abstract insert(event: AuditEvent): Promise<void>;
   /** Newest first, by `created_at` then id. */
   abstract find(filter: AuditFilter): Promise<readonly AuditEvent[]>;
+  /** Oldest first: events at or after `from`, for incremental export. */
+  abstract find_from(from: Date | undefined, limit: number): Promise<readonly AuditEvent[]>;
 }

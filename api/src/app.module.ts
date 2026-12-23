@@ -5,6 +5,9 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { PlatformModule } from './platform/platform.module.js';
+import { AuditModule } from './audit/audit.module.js';
+import { SettingsModule } from './settings/settings.module.js';
+import { CursorModule } from './platform/pagination/cursor.module.js';
 import { IdentityModule } from './identity/identity.module.js';
 
 @Module({
@@ -12,6 +15,9 @@ import { IdentityModule } from './identity/identity.module.js';
     ConfigModule.forRoot({ isGlobal: true }),
     MongooseModule.forRoot(process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/kbog'),
     PlatformModule,
+    CursorModule,
+    AuditModule,
+    SettingsModule,
     IdentityModule,
     AuthorizationModule.forRoot(),
   ],

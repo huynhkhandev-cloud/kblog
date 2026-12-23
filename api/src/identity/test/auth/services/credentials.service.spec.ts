@@ -21,7 +21,7 @@ describe('CredentialsService', () => {
   let send: ReturnType<typeof vi.fn>;
   let hasher: PasswordHasher;
   const build = (overrides: Record<string, string> = {}) =>
-    new CredentialsService(new UsersService(repo), hasher, { send } as never, load_auth_config({ ...env, ...overrides }));
+    new CredentialsService(new UsersService(repo), hasher, { send } as never, load_auth_config({ ...env, ...overrides }), { get: async () => ({ registration_open: true }) } as never);
   beforeEach(() => {
     repo = new InMemoryUsersRepository();
     send = vi.fn(async () => ({ expiresAt: new Date() }));

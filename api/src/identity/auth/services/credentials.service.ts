@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EmailVerificationService, PasswordHasher } from '@nestjs/authentication';
 import { auth_conflict, auth_forbidden, auth_unauthorized } from '../../domain/auth.exception.js';
 import { DuplicateKeyError } from '../../domain/duplicate.key.error.js';
+import { SettingsService } from '../../../settings/services/settings.service.js';
 import { UsersService } from '../../users/services/users.service.js';
 import type { AuthConfig } from '../config/auth.config.js';
 import { AUTH_CONFIG } from '../config/auth.config.token.js';
@@ -22,6 +23,7 @@ export class CredentialsService {
     private readonly hasher: PasswordHasher,
     private readonly verification: EmailVerificationService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+    private readonly settings: SettingsService,
   ) {}
 
   /**
@@ -29,7 +31,7 @@ export class CredentialsService {
    * to the caller, so the form cannot be used to learn who is registered.
    */
   async register(input: RegistrationInput): Promise<void> {
-    if (!this.config.registration_open) throw auth_forbidden('registration_closed', 'Registration is closed.');
+    if (!this.config.registration_open || !(await this.settings.get()).registration_open) throw auth_forbidden('registration_closed', 'Registration is closed.');
     const email = input.email.trim().toLowerCase();
     if (await this.users.find_by_email(email)) {
       this.logger.log('Registration for an address that already has an account was ignored.');

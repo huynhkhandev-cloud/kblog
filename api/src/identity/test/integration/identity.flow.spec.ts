@@ -7,6 +7,9 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { PlatformModule } from '../../../platform/platform.module.js';
+import { CursorModule } from '../../../platform/pagination/cursor.module.js';
+import { SettingsRepository } from '../../../settings/repositories/settings.repository.js';
+import { AuditRepository } from '../../../audit/repositories/audit.repository.js';
 import { IdentityModule } from '../../identity.module.js';
 import { IdentitiesRepository } from '../../identities/repositories/identities.repository.js';
 import { MailSealer } from '../../mail/services/mail.sealer.js';
@@ -48,7 +51,11 @@ describe('identity flows over HTTP (in-memory stores)', () => {
       MAIL_ENCRYPTION_KEY: KEY.toString('base64'),
     });
     outbox = new InMemoryMailOutboxRepository();
-    const moduleRef = await Test.createTestingModule({ imports: [FakeConnectionModule, PlatformModule, IdentityModule, AuthorizationModule.forRoot()] })
+    const moduleRef = await Test.createTestingModule({ imports: [FakeConnectionModule, PlatformModule, CursorModule, IdentityModule, AuthorizationModule.forRoot()] })
+      .overrideProvider(SettingsRepository).useValue({
+        find: async () => ({ registration_open: true, comments_open: true, version: 1 }), insert_if_absent: async () => undefined, update: async () => null,
+      })
+      .overrideProvider(AuditRepository).useValue({ insert: async () => undefined, find: async () => [] })
       .overrideProvider(UsersRepository).useValue(new InMemoryUsersRepository())
       .overrideProvider(IdentitiesRepository).useValue(new InMemoryIdentitiesRepository())
       .overrideProvider(MailOutboxRepository).useValue(outbox)

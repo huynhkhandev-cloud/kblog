@@ -8,6 +8,7 @@ import { is_auth_provider_id, type AuthProviderId } from '../../domain/auth.prov
 import { DuplicateKeyError } from '../../domain/duplicate.key.error.js';
 import { IdentitiesRepository } from '../../identities/repositories/identities.repository.js';
 import { MailOutboxService } from '../../mail/services/mail.outbox.service.js';
+import { SettingsService } from '../../../settings/services/settings.service.js';
 import { UsersService } from '../../users/services/users.service.js';
 
 export interface ResolvedUser {
@@ -27,6 +28,7 @@ export class OidcAccountPolicy {
     private readonly identities: IdentitiesRepository,
     private readonly mail: MailOutboxService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
+    private readonly settings: SettingsService,
   ) {}
 
   async resolve(profile: OidcProfile, context: OidcResolveContext): Promise<ResolvedUser | null> {
@@ -65,7 +67,7 @@ export class OidcAccountPolicy {
     if (!profile.email || !profile.emailVerified) {
       throw auth_unauthorized('provider_email_unverified', 'The provider did not confirm an email address for this account.');
     }
-    if (!this.config.registration_open) throw auth_forbidden('registration_closed', 'Registration is closed.');
+    if (!this.config.registration_open || !(await this.settings.get()).registration_open) throw auth_forbidden('registration_closed', 'Registration is closed.');
     if (await this.users.find_by_email(profile.email)) {
       throw auth_conflict('account_link_required', 'Sign in to your existing account, then link this provider from your settings.');
     }

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { MailModule, SmtpTransport } from '@nestjs/mail';
+import { SettingsModule } from '../settings/settings.module.js';
 import { AuthConfigModule } from './auth/config/auth.config.module.js';
 import { AUTH_CONFIG } from './auth/config/auth.config.token.js';
 import type { AuthConfig } from './auth/config/auth.config.js';
@@ -44,6 +45,7 @@ const DAY = 24 * 60 * 60;
 @Module({
   imports: [
     AuthConfigModule,
+    SettingsModule,
     MongooseModule.forFeature([
       { name: USER_MODEL, schema: user_schema }, { name: IDENTITY_MODEL, schema: identity_schema },
       { name: MAIL_JOB_MODEL, schema: mail_job_schema }, { name: SESSION_MODEL, schema: session_schema },

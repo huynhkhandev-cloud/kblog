@@ -18,6 +18,8 @@ function profile(overrides: Partial<OidcProfile> = {}): OidcProfile {
   };
 }
 
+const open_settings = { get: async () => ({ registration_open: true }) } as never;
+
 interface Fixture {
   policy: OidcAccountPolicy;
   users: InMemoryUsersRepository;
@@ -29,7 +31,7 @@ function build(config: AuthConfig = load_auth_config(env)): Fixture {
   const users = new InMemoryUsersRepository();
   const identities = new InMemoryIdentitiesRepository();
   const notify = vi.fn(async () => undefined);
-  const policy = new OidcAccountPolicy(new UsersService(users), identities, { notify } as never, config);
+  const policy = new OidcAccountPolicy(new UsersService(users), identities, { notify } as never, config, open_settings);
   return { policy, users, identities, notify };
 }
 
@@ -109,7 +111,7 @@ describe('OidcAccountPolicy sign-in', () => {
     const open = build();
     const linked = await open.policy.resolve(profile(), {});
     const closed = new OidcAccountPolicy(new UsersService(open.users), open.identities, { notify: open.notify } as never,
-      load_auth_config({ ...env, REGISTRATION_OPEN: 'false' }));
+      load_auth_config({ ...env, REGISTRATION_OPEN: 'false' }), open_settings);
 
     expect(await closed.resolve(profile(), {})).toEqual(linked);
     const error = await rejection(closed.resolve(profile({ subject: 'new', email: 'x@example.org' }), {}));

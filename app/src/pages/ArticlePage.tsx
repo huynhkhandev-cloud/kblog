@@ -7,13 +7,13 @@ import { format_date } from '../components/PostCard'
 import { ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
 import { useSession } from '../hooks/useSession'
-import { api } from '../lib/api.client'
+import { api, seed_key } from '../lib/api.client'
 import type { Article } from '../lib/api.types'
 
 export function ArticlePage() {
   const { slug = '' } = useParams()
   const { profile } = useSession()
-  const article = useAsync((signal) => api.get<Article>(`/public/posts/${slug}`, undefined, signal), [slug])
+  const article = useAsync((signal) => api.get<Article>(`/public/posts/${slug}`, undefined, signal), [slug], seed_key(`/public/posts/${slug}`))
 
   useEffect(() => {
     if (article.data) document.title = `${article.data.title} · kbog`

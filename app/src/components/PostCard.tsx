@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import type { PostCard as PostCardData } from '../lib/api.types'
 
-const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+// A fixed locale and zone, so the server's text and the browser's are identical when hydrating.
+const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 export function PostCard({ post }: { post: PostCardData }) {
   return (

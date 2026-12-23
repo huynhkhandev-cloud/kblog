@@ -39,4 +39,4 @@ After `npm --prefix app run build`, run the renderer next to the API:
 API_INTERNAL_URL=http://localhost:3000/api/v1 PUBLIC_ORIGIN=http://localhost:4173 npm --prefix app run serve
 ```
 
-It serves the built site, returns a real 404 for a missing article, puts the title, description and canonical link in the first response, and owns `/rss.xml`, `/sitemap.xml` and its shards. Pages are still drawn by React in the browser; only the metadata and a `noscript` summary come from the server.
+It serves the built site, returns a real 404 for a missing article, puts the title, description and canonical link in the first response, and owns `/rss.xml`, `/sitemap.xml` and its shards. The home page and article pages are rendered by React on the server with the data already fetched, and the browser hydrates them without asking again. Other routes are drawn in the browser. `npm --prefix app run build` builds both bundles (`dist` and `dist-server`).

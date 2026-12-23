@@ -2,13 +2,13 @@ import { Link } from 'react-router'
 import { PostFeed } from '../components/PostFeed'
 import { useAsync } from '../hooks/useAsync'
 import { usePaged } from '../hooks/usePaged'
-import { api } from '../lib/api.client'
+import { api, seed_key } from '../lib/api.client'
 import type { Page, PostCard, Site, Term } from '../lib/api.types'
 
 export function HomePage() {
-  const site = useAsync((signal) => api.get<Site>('/public/site', undefined, signal), [])
-  const categories = useAsync((signal) => api.get<Page<Term>>('/public/terms', { kind: 'category', status: 'active', limit: 12 }, signal), [])
-  const feed = usePaged((cursor, signal) => api.get<Page<PostCard>>('/public/posts', { cursor }, signal), [])
+  const site = useAsync((signal) => api.get<Site>('/public/site', undefined, signal), [], seed_key('/public/site'))
+  const categories = useAsync((signal) => api.get<Page<Term>>('/public/terms', { kind: 'category', status: 'active', limit: 12 }, signal), [], seed_key('/public/terms', { kind: 'category', status: 'active', limit: 12 }))
+  const feed = usePaged((cursor, signal) => api.get<Page<PostCard>>('/public/posts', { cursor }, signal), [], seed_key('/public/posts'))
 
   return (
     <div className="stack">

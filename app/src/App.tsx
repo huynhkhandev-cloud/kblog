@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { RequireAuth } from './components/RequireAuth'
 import { SessionProvider } from './hooks/useSession'
@@ -15,8 +15,7 @@ import { TermPage } from './pages/TermPage'
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <SessionProvider>
+    <SessionProvider>
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
@@ -44,7 +43,6 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
-      </SessionProvider>
-    </BrowserRouter>
+    </SessionProvider>
   )
 }

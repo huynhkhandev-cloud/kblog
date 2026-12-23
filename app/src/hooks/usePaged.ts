@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../lib/api.client'
 import type { Page } from '../lib/api.types'
+import { seed_drop, seed_peek } from '../lib/seed'
 
-/** Cursor paging: the first page loads on mount and on `deps` change, "Load more" appends and keeps what is already shown. */
-export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSignal) => Promise<Page<T>>, deps: readonly unknown[]) {
-  const [items, set_items] = useState<T[]>([])
-  const [cursor, set_cursor] = useState<string | null>(null)
-  const [loading, set_loading] = useState(true)
+/**
+ * Cursor paging: the first page loads on mount and on `deps` change, "Load more" appends and keeps what is shown.
+ * With a `seed_key` the first page comes from the server render and is not fetched again.
+ */
+export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSignal) => Promise<Page<T>>, deps: readonly unknown[], seed_key?: string) {
+  const [initial] = useState(() => seed_peek<Page<T>>(seed_key))
+  const [items, set_items] = useState<T[]>(initial?.items ?? [])
+  const [cursor, set_cursor] = useState<string | null>(initial?.next_cursor ?? null)
+  const [loading, set_loading] = useState(initial === undefined)
   const [error, set_error] = useState<ApiError>()
   const controller = useRef<AbortController>(undefined)
+  const seeded = useRef(initial !== undefined)
 
   const run = useCallback((next: string | undefined) => {
     controller.current?.abort()
@@ -32,10 +38,16 @@ export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSign
   }, deps)
 
   useEffect(() => {
+    if (seeded.current) {
+      seeded.current = false
+      seed_drop(seed_key)
+      return
+    }
     set_items([])
     set_cursor(null)
     run(undefined)
     return () => controller.current?.abort()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run])
 
   return {

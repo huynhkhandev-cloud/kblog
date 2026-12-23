@@ -30,6 +30,9 @@ function url(path: string, query?: Query): string {
   return `${BASE}${path}${text ? `?${text}` : ''}`
 }
 
+/** The URL a read uses; also the key under which the server seeds its answer. */
+export const seed_key = (path: string, query?: Query): string => url(path, query)
+
 export async function request<T>(method: string, path: string, options: { query?: Query; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   let response: Response
   try {

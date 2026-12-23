@@ -58,7 +58,7 @@ The directory abbreviations below are relative to repository root. A means `api/
 
 ## Proposed folder structure
 
-The examples extend [existing entry points](02-architecture.md#current-state). Use [the naming conventions](02-architecture.md#naming-conventions) within every feature. A `ten.type.ts` file contains type declarations for one subject. Keep runtime schemas, validation and classes in separate files. Preserve existing Nest ESM `.js` imports and client TypeScript extension imports.
+The examples extend [existing entry points](02-architecture.md#current-state). Use [the naming conventions](02-architecture.md#naming-conventions) within every feature. Name files `<subject>.<role>.ts`: a `.domain.ts` file holds the types of one subject, while services, controllers, repositories, schemas and guards each get their own role suffix. Group files by feature folder. A feature folder holds only its `<feature>.module.ts` at the top level. Every other source file lives in a subfolder named for its concern or role, so no code file is left loose beside the module file. Preserve existing Nest ESM `.js` imports and client TypeScript extension imports.
 
 ```text
 api/src/
@@ -68,26 +68,55 @@ api/src/
     bootstrap.ts
     database/
       migrations/
-      migration.type.ts
+      migration.domain.ts
     http/
-      api_error.type.ts
-      rate_limit.guard.ts
+      api.error.domain.ts
+      rate.limit.guard.ts
   identity/
     identity.module.ts
-    auth.controller.ts
-    session.service.ts
-    user.schema.ts
-    user_role.type.ts
+    domain/
+      user.domain.ts
+      user.role.domain.ts
+      auth.identity.domain.ts
+      auth.provider.id.domain.ts
+    users/
+      users.service.ts
+      users.repository.ts
+      user.schema.ts
+    auth/
+      auth.controller.ts
+      auth.service.ts
+      auth.config.ts
+    oidc/
+      oidc.controller.ts
+      oidc.account.resolver.ts
+    mail/
+      mail.job.domain.ts
+      mail.outbox.service.ts
+    stores/
+    test/
+      auth/
+        auth.config.spec.ts
+      oidc/
+        oidc.account.policy.spec.ts
+      support/
+        in.memory.users.repository.ts
   posts/
     posts.module.ts
-    public_posts.controller.ts
-    my_posts.controller.ts
-    posts.service.ts
-    posts.service.spec.ts
-    post.schema.ts
-    post_status.type.ts
+    domain/
+      post.status.domain.ts
+    controllers/
+      public.posts.controller.ts
+      my.posts.controller.ts
+    services/
+      posts.service.ts
+    schemas/
+      post.schema.ts
     dto/
-      save_post.dto.ts
+      save.post.dto.ts
+    test/
+      services/
+        posts.service.spec.ts
   taxonomy/
   media/
   community/
@@ -95,11 +124,11 @@ api/src/
   settings/
   insights/
   audit/
-    audit_event.schema.ts
-    audit_event.type.ts
+    audit.event.schema.ts
+    audit.event.domain.ts
   worker/
     main.ts
-    media_job.type.ts
+    media.job.domain.ts
 api/test/
   fixtures/
   publication.e2e-spec.ts
@@ -113,17 +142,17 @@ app/src/
     feeds.ts
   api/
     client.ts
-    post.type.ts
+    post.domain.ts
   routes/
   auth/
-    session.type.ts
+    session.domain.ts
   posts/
     PostCard.tsx
     ArticleBody.tsx
   community/
   studio/
     PostEditor.tsx
-    editor_state.type.ts
+    editor.state.domain.ts
   components/
   assets/
 
@@ -133,13 +162,13 @@ console/src/
   index.css
   api/
     client.ts
-    audit_event.type.ts
+    audit.event.domain.ts
   routes/
   auth/
   moderation/
     QueueTable.tsx
     DecisionDialog.tsx
-    report_status.type.ts
+    report.status.domain.ts
   users/
   taxonomy/
   settings/
@@ -149,4 +178,4 @@ console/src/
   assets/
 ```
 
-Use route-specific controllers and feature-private services, schemas, DTOs and colocated specs inside each API folder. Client feature directories own pages, hooks, CSS and colocated component tests. Shared UI within each client belongs in components. Generate transport types independently from the same contract to avoid runtime imports between projects. Keep SSR-only configuration out of the browser dependency graph.
+Use route-specific controllers and feature-private services, schemas and DTOs inside each API folder, with specs in that feature's own `test/` folder. Client feature directories own pages, hooks, CSS and colocated component tests. Shared UI within each client belongs in components. Generate transport types independently from the same contract to avoid runtime imports between projects. Keep SSR-only configuration out of the browser dependency graph.

@@ -14,6 +14,7 @@ Proposed MVP for a public React publication, a React staff console and one NestJ
 | 03 | [Data model](03-data-model.md) | Review collection definitions, indexes, sample records, lifecycles and migrations |
 | 04 | [API guide](04-api-spec.md) and [OpenAPI 3.1.1](openapi.yaml) | Resolve methods, paths, permissions, limits, errors and exact schema names |
 | 05 | [Authentication and security](05-auth-and-security.md) | Check the role matrix, sequence diagrams, threat model and retention policy |
+| 11 | [Login methods and provider linking](11-login-and-provider-linking.md) | As-built login: Google, Facebook, KAuth, password, mail queue. Overrides 05 where they differ |
 | 06 | [Reader and author application](06-frontend-app.md) | Trace discovery, authoring, SEO and accessibility flows |
 | 07 | [Administration console](07-frontend-console.md) | Trace moderation, account access, settings, analytics and audit flows |
 | 08 | [Implementation plan](08-implementation-plan.md) | Review phases, 34 tasks, dependencies, estimates and folder layouts |
@@ -40,4 +41,4 @@ The contract owns wire shapes. The data model owns persistence and transition ru
 | LCP / INP / CLS | Largest Contentful Paint, Interaction to Next Paint and Cumulative Layout Shift |
 | RPO / RTO | Maximum tolerated time span of lost changes / target duration to restore service |
 | Audit / activity | Attributable staff decisions / limited-retention events for aggregate measures |
-| `snake_case` | Lowercase words separated by underscores, as in `audit_events`, `author_id`, `publish_post` and `post_status.type.ts` |
+| `snake_case` | Lowercase words separated by underscores, as in `audit_events`, `author_id`, `publish_post` and `post.status.domain.ts` |

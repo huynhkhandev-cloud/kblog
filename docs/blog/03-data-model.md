@@ -6,16 +6,18 @@ Use one unsharded replica set, one logical database per environment and explicit
 
 Follow the [naming conventions](02-architecture.md#naming-conventions) for every collection, nested field and reference.
 
-- `id` means BSON ObjectId. Every collection has `_id:id` with the standard unique point-lookup index unless a string key is specified. The API exposes lowercase 24-hex `id` strings. Dates are BSON UTC dates with millisecond precision, serialized as RFC 3339. Counts are nonnegative BSON longs capped at the JSON safe integer limit. Versions are positive integers starting at 1.
-- `sN` is a trimmed, nonblank string of at most N Unicode code points. Optional fields marked `?` are absent until applicable. `bool` means boolean. Each `created_at` and `updated_at` is a date. In examples `U`, `P` and similar capital letters stand for distinct ObjectIds, `t` for a date, `future` for a later date and `hash` for an encoded digest. Examples are compact BSON-style illustrations.
+- `id` means a UUID version 7 (time-ordered, never version 4). Every collection has `_id:id` with the standard unique point-lookup index unless a string key is specified. MongoDB stores it as the same lowercase hyphenated 36-character string, which the API also exposes. Generate it in the application so records sort by creation time. Dates are BSON UTC dates with millisecond precision, serialized as RFC 3339. Counts are nonnegative BSON longs capped at the JSON safe integer limit. Versions are positive integers starting at 1.
+- `sN` is a trimmed, nonblank string of at most N Unicode code points. Optional fields marked `?` are absent until applicable. `bool` means boolean. Each `created_at` and `updated_at` is a date. In examples `U`, `P` and similar capital letters stand for distinct UUIDs, `t` for a date, `future` for a later date and `hash` for an encoded digest. Examples are compact BSON-style illustrations.
 - Indexes below are ascending unless prefixed with `-`. `UQ` denotes unique. TTL uses `expireAfterSeconds=0` on the named absolute date. Always test expiration in the application before use. Page in the stated sort order with the last ID as tie-breaker. All fields are server-controlled except those explicitly accepted by the [contract](openapi.yaml).
 - All writes that change a versioned resource filter by ID, expected version and valid prior state, then increment `version` exactly once. A zero match after a successful visibility check means 409. Atomic counter changes do not invalidate an author’s edit version. Store only one active role per user. References below are enforced by services, including on restoration and re-publication.
 
 ## Identity
 
+Login providers, sessions, mail jobs and email tokens as built are in [11](11-login-and-provider-linking.md): `auth_identities` is new, `sessions`, `refresh_tokens` and `challenges` below are superseded.
+
 ### users
 
-`email:s254` trimmed and lowercased, `handle:s30` immutable lowercase letters, digits or underscore (3–30), `display_name:s80`, `password_hash:s512` Argon2id encoded, `role:reader|author|editor|admin`, `status:pending|active|suspended`, `verified_at?:date`, `author_since?:date` first author grant, `terms_version?:s32`, `follow_count:int` from 0 to 500, `auth_version:int`, `version:int`, `created_at`, `updated_at`. Pending → active via verification. Active ↔ suspended via admin. Demotion to reader removes publishing rights, including self-enrollment after a prior author grant. Existing public posts keep attribution. Admin restoration of author rights remains possible.
+`email:s254` trimmed and lowercased, `handle:s30` immutable lowercase letters, digits or underscore (3–30), `display_name:s80`, `password_hash?:s512` scrypt encoded, absent for a social-only account, `role:reader|author|editor|admin`, `status:pending|active|suspended`, `verified_at?:date`, `author_since?:date` first author grant, `terms_version?:s32`, `follow_count:int` from 0 to 500, `auth_version:int`, `version:int`, `created_at`, `updated_at`. Pending → active via verification. Active ↔ suspended via admin. Demotion to reader removes publishing rights, including self-enrollment after a prior author grant. Existing public posts keep attribution. Admin restoration of author rights remains possible.
 
 | Index | Query |
 | --- | --- |

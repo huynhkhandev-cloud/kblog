@@ -1,5 +1,7 @@
 # Authentication, authorization and security
 
+> **Superseded in part.** The shipped session model, password hash, ids and provider linking are in [11](11-login-and-provider-linking.md), which wins where it differs from this page.
+
 See [identity records](03-data-model.md#identity), [route groups](04-api-spec.md) and [primary guidance](00-research-notes.md#3-identity-and-trust-boundaries). The proposed boundary is a first-party web application with separate app and staff origins.
 
 ## Account and session flows

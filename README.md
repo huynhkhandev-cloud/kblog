@@ -24,6 +24,7 @@ The design is complete and the first backend slice is built. Be precise about wh
 | Site settings, taxonomy, posts with Markdown rendering and publishing, comments, likes, bookmarks, follows and feed | Built |
 | Reports, moderation of posts and comments, account management, audit trail, daily analytics | Built under `/api/v1/console/*` |
 | Cover images (signed upload, WebP worker, public cover route), per-bucket rate limits | Built. Run the worker with `npm --prefix api run worker:media`. Counters are shared through MongoDB |
+| Reader site (`app`) and staff console (`console`) | Built: all routes in docs 06 and 07. Server-side rendering and sitemap are not built |
 | Telemetry | Not started |
 | `app/` and `console/` | Starter projects only. No screens yet |
 

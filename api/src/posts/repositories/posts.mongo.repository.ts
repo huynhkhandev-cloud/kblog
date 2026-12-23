@@ -98,12 +98,13 @@ export class PostsMongoRepository extends PostsRepository {
       return (await this.model.findOneAndUpdate(
         { _id: input.id, author_id: input.author_id, version: input.version, status: { $in: WRITABLE } },
         [{ $set: {
-          live: input.live, status: 'published', live_updated_at: now, updated_at: now,
+          // $literal: a title or text that starts with "$" must not be read as a field path.
+          live: { $literal: input.live }, status: 'published', live_updated_at: now, updated_at: now,
           published_at: { $ifNull: ['$published_at', now] },
-          ...(input.slug && { slug: { $ifNull: ['$slug', input.slug] } }),
+          ...(input.slug && { slug: { $ifNull: ['$slug', { $literal: input.slug }] } }),
           version: { $add: ['$version', 1] },
         } }],
-        { returnDocument: 'after' },
+        { returnDocument: 'after', updatePipeline: true },
       ).lean()) as Post | null;
     } catch (error) {
       rethrow_duplicate(error, { slug: 'slug' });

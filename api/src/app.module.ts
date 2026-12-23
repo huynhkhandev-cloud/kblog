@@ -3,8 +3,6 @@ import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ObserveModule, observe_enabled } from './observe/observe.js';
 import { StaffGatewayModule } from './platform/gateway/staff.gateway.module.js';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { PlatformModule } from './platform/platform.module.js';
 import { AuditModule } from './audit/audit.module.js';
@@ -42,7 +40,5 @@ import { IdentityModule } from './identity/identity.module.js';
     RateLimitModule,
     AuthorizationModule.forRoot(),
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

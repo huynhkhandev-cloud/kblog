@@ -14,13 +14,19 @@ export class FilesController {
   constructor(@InjectDisk(STAGING_DISK) private readonly staging: StorageDisk, @InjectDisk(DERIVATIVE_DISK) private readonly derivatives: StorageDisk) {}
 
   @Public()
-  @All('staging/*key')
-  staging_file(@Req() req: Request, @Res() res: Response) {
-    return req.method === 'PUT' ? receiveSignedUpload(this.staging, { req, res }) : serveSignedUrl(this.staging, { req, res });
+  @All('staging')
+  async staging_file(@Req() req: Request, @Res() res: Response): Promise<void> {
+    if (req.method !== 'PUT') {
+      await serveSignedUrl(this.staging, { req, res });
+      return;
+    }
+    // The receiver stores the body but does not reply (it is not given `res` to send on): answer like S3, 200 and no body.
+    await receiveSignedUpload(this.staging, { req });
+    res.status(200).end();
   }
 
   @Public()
-  @All('derivatives/*key')
+  @All('derivatives')
   derivative_file(@Req() req: Request, @Res() res: Response) {
     return serveSignedUrl(this.derivatives, { req, res });
   }

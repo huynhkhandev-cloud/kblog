@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import { Schema, type Model } from 'mongoose';
@@ -22,6 +22,8 @@ rate_limit_schema.index({ expires_at: 1 }, { expireAfterSeconds: 0 });
 /** Shared by every API replica. A fixed window anchored at the first hit; a failed store answers 503 rather than letting traffic through unmetered. */
 @Injectable()
 export class MongoRateLimitStore implements ThrottlerStorage {
+  private readonly logger = new Logger(MongoRateLimitStore.name);
+
   constructor(@InjectModel(RATE_LIMITS_COLLECTION) private readonly model: Model<RateLimitRow>) {}
 
   async increment(key: string, ttl: number, limit: number, _block_duration: number, throttler_name: string) {
@@ -34,11 +36,12 @@ export class MongoRateLimitStore implements ThrottlerStorage {
           hits: { $cond: [{ $gt: ['$expires_at', now] }, { $add: [{ $ifNull: ['$hits', 0] }, 1] }, 1] },
           expires_at: { $cond: [{ $gt: ['$expires_at', now] }, '$expires_at', fresh_until] },
         } }],
-        { upsert: true, returnDocument: 'after' },
+        { upsert: true, returnDocument: 'after', updatePipeline: true },
       ).lean();
       const time_to_expire = Math.max(1, Math.ceil((row.expires_at.getTime() - now.getTime()) / 1000));
       return { totalHits: row.hits, timeToExpire: time_to_expire, isBlocked: row.hits > limit, timeToBlockExpire: row.hits > limit ? time_to_expire : 0 };
-    } catch {
+    } catch (error) {
+      this.logger.error(`Rate limit store failed: ${error instanceof Error ? error.message : 'unknown error'}`);
       throw new ServiceUnavailableException({ code: 'UNAVAILABLE', message: 'Rate limiting is temporarily unavailable.' });
     }
   }

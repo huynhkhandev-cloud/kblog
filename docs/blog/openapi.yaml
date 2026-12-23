@@ -1,0 +1,3846 @@
+openapi: "3.1.1"
+info:
+  title: "Blog publishing API"
+  version: "1.0.0"
+  description: "Proposed REST contract. See 04-api-spec.md for transition rules, cursor ordering and error codes. Browser responses use no-store. Only anonymous get_cover successes may be cached by the managed CDN before delivery."
+servers:
+  -
+    url: "/api/v1"
+    description: "Same-origin proxy on the app or staff host."
+tags:
+  -
+    name: "Public"
+  -
+    name: "Member"
+  -
+    name: "Writer"
+  -
+    name: "Staff"
+  -
+    name: "Admin"
+paths:
+  /public/site:
+    get:
+      tags: ["Public"]
+      operationId: "get_site"
+      summary: "Read public identity and switches"
+      security: []
+      x-roles: []
+      x-rate-limit: "1200/IP/min at origin"
+      responses:
+        "200":
+          description: "Read public identity and switches."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/posts:
+    get:
+      tags: ["Public"]
+      operationId: "list_posts"
+      summary: "List or search published snapshots"
+      security: []
+      x-roles: []
+      x-rate-limit: "1200/IP/min at origin and 120/IP/min for q"
+      parameters:
+        -
+          $ref: "#/components/parameters/Query"
+        -
+          $ref: "#/components/parameters/Author"
+        -
+          $ref: "#/components/parameters/Category"
+        -
+          $ref: "#/components/parameters/Tag"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List or search published snapshots."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostCardPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/posts/{slug}:
+    get:
+      tags: ["Public"]
+      operationId: "get_article"
+      summary: "Read a live release by permanent slug"
+      security: []
+      x-roles: []
+      x-rate-limit: "1200/IP/min at origin"
+      parameters:
+        -
+          $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: "Read a live release by permanent slug."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/posts/{id}/covers/{cover_id}/{size}:
+    get:
+      tags: ["Public"]
+      operationId: "get_cover"
+      summary: "Stream the current live cover"
+      security: []
+      x-roles: []
+      x-rate-limit: "3000/IP/min at origin"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+        -
+          $ref: "#/components/parameters/CoverId"
+        -
+          $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: "Stream the current live cover."
+          headers:
+            Cache-Control:
+              required: true
+              description: "Prevent storage downstream of the managed CDN."
+              schema:
+                type: "string"
+                const: "no-store"
+            CDN-Cache-Control:
+              description: "Origin to managed CDN only for eligible anonymous reads. Strip before client delivery. Enforce publication generation checks on every hit."
+              schema:
+                type: "string"
+                const: "public, s-maxage=300, must-revalidate"
+          content:
+            image/webp:
+              schema:
+                type: "string"
+                format: "binary"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/posts/{id}/comments:
+    get:
+      tags: ["Public"]
+      operationId: "list_comments"
+      summary: "List visible comments on a published post"
+      security: []
+      x-roles: []
+      x-rate-limit: "1200/IP/min at origin"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List visible comments on a published post."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/authors/{handle}:
+    get:
+      tags: ["Public"]
+      operationId: "get_author"
+      summary: "Resolve the byline of a published writer"
+      security: []
+      x-roles: []
+      x-rate-limit: "1200/IP/min at origin"
+      parameters:
+        -
+          $ref: "#/components/parameters/Handle"
+      responses:
+        "200":
+          description: "Resolve the byline of a published writer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Author"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/terms:
+    get:
+      tags: ["Public"]
+      operationId: "list_terms"
+      summary: "Browse one taxonomy kind"
+      security: []
+      x-roles: []
+      x-rate-limit: "1200/IP/min at origin"
+      parameters:
+        -
+          $ref: "#/components/parameters/TermType"
+        -
+          $ref: "#/components/parameters/TermStatus"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "Browse one taxonomy kind."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TermPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/terms/{kind}/{slug}:
+    get:
+      tags: ["Public"]
+      operationId: "get_term"
+      summary: "Resolve a term including retired terms"
+      security: []
+      x-roles: []
+      x-rate-limit: "1200/IP/min at origin"
+      parameters:
+        -
+          $ref: "#/components/parameters/TermKind"
+        -
+          $ref: "#/components/parameters/TermSlug"
+      responses:
+        "200":
+          description: "Resolve a term including retired terms."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Term"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/auth/register:
+    post:
+      tags: ["Public"]
+      operationId: "register"
+      summary: "Request a verification link for a new account"
+      security: []
+      x-roles: []
+      x-rate-limit: "3/IP/hour and 3/email/hour"
+      parameters:
+        -
+          $ref: "#/components/parameters/Browser"
+        -
+          $ref: "#/components/parameters/Origin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Register"
+      responses:
+        "202":
+          description: "Request a verification link for a new account."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/auth/resend:
+    post:
+      tags: ["Public"]
+      operationId: "resend_verification"
+      summary: "Replace a pending verification link"
+      security: []
+      x-roles: []
+      x-rate-limit: "3/IP/hour and 3/email/hour"
+      parameters:
+        -
+          $ref: "#/components/parameters/Browser"
+        -
+          $ref: "#/components/parameters/Origin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Email"
+      responses:
+        "202":
+          description: "Replace a pending verification link."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/auth/verify:
+    post:
+      tags: ["Public"]
+      operationId: "verify_email"
+      summary: "Activate a pending reader once"
+      security: []
+      x-roles: []
+      x-rate-limit: "10/IP/15 min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Browser"
+        -
+          $ref: "#/components/parameters/Origin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Challenge"
+      responses:
+        "204":
+          description: "Activate a pending reader once."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/auth/forgot:
+    post:
+      tags: ["Public"]
+      operationId: "request_reset"
+      summary: "Request a password reset link"
+      security: []
+      x-roles: []
+      x-rate-limit: "3/IP/hour and 3/email/hour"
+      parameters:
+        -
+          $ref: "#/components/parameters/Browser"
+        -
+          $ref: "#/components/parameters/Origin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Email"
+      responses:
+        "202":
+          description: "Request a password reset link."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/auth/reset:
+    post:
+      tags: ["Public"]
+      operationId: "reset_password"
+      summary: "Consume reset link and revoke all families"
+      security: []
+      x-roles: []
+      x-rate-limit: "10/IP/15 min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Browser"
+        -
+          $ref: "#/components/parameters/Origin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Reset"
+      responses:
+        "204":
+          description: "Consume reset link and revoke all families."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/auth/login:
+    post:
+      tags: ["Public"]
+      operationId: "login"
+      summary: "Start a session for this ingress"
+      security: []
+      x-roles: []
+      x-rate-limit: "10/IP/15 min and 5/email/15 min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Browser"
+        -
+          $ref: "#/components/parameters/Origin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: "Start a session for this ingress."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+          headers:
+            Set-Cookie:
+              description: "New __Host-blog_rt cookie. Secure, HttpOnly, SameSite=Strict, Path=/."
+              required: true
+              schema:
+                type: "string"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/auth/refresh:
+    post:
+      tags: ["Public"]
+      operationId: "refresh_session"
+      summary: "Rotate the refresh secret"
+      security:
+        -
+          Refresh: []
+      x-roles: []
+      x-rate-limit: "30/IP/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Browser"
+        -
+          $ref: "#/components/parameters/Origin"
+      responses:
+        "200":
+          description: "Rotate the refresh secret."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+          headers:
+            Set-Cookie:
+              description: "New __Host-blog_rt cookie. Secure, HttpOnly, SameSite=Strict, Path=/."
+              required: true
+              schema:
+                type: "string"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /public/auth/logout:
+    post:
+      tags: ["Public"]
+      operationId: "logout"
+      summary: "Revoke this family and expire its cookie"
+      security:
+        -
+          Refresh: []
+      x-roles: []
+      x-rate-limit: "30/IP/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Browser"
+        -
+          $ref: "#/components/parameters/Origin"
+      responses:
+        "204":
+          description: "Revoke this family and expire its cookie."
+          headers:
+            Set-Cookie:
+              description: "Expire __Host-blog_rt."
+              required: true
+              schema:
+                type: "string"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/profile:
+    get:
+      tags: ["Member"]
+      operationId: "get_profile"
+      summary: "Read current identity and enrollment eligibility"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      responses:
+        "200":
+          description: "Read current identity and enrollment eligibility."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/author:
+    post:
+      tags: ["Member"]
+      operationId: "enroll_author"
+      summary: "Grant first author access to an eligible reader and revoke sessions"
+      security:
+        -
+          Access: []
+      x-roles: ["reader"]
+      x-rate-limit: "30/user/min"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Enrollment"
+      responses:
+        "204":
+          description: "Grant first author access to an eligible reader and revoke sessions."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/posts/{id}/state:
+    get:
+      tags: ["Member"]
+      operationId: "get_viewer_state"
+      summary: "Read my like and bookmark on a live post"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: "Read my like and bookmark on a live post."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ViewerState"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/posts/{id}/comments:
+    post:
+      tags: ["Member"]
+      operationId: "add_comment"
+      summary: "Add a plain comment or submit it for review"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "5/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentText"
+      responses:
+        "201":
+          description: "Add a plain comment or submit it for review."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewComment"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/comments/{id}:
+    delete:
+      tags: ["Member"]
+      operationId: "delete_comment"
+      summary: "Remove my own comment"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+        -
+          $ref: "#/components/parameters/Version"
+      responses:
+        "204":
+          description: "Remove my own comment."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/bookmarks:
+    get:
+      tags: ["Member"]
+      operationId: "list_bookmarks"
+      summary: "List my visible saved articles"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List my visible saved articles."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostCardPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/feed:
+    get:
+      tags: ["Member"]
+      operationId: "list_feed"
+      summary: "List distinct live articles from followed authors or tags"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List distinct live articles from followed authors or tags."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostCardPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/follows:
+    get:
+      tags: ["Member"]
+      operationId: "list_follows"
+      summary: "List my follows including retired targets"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List my follows including retired targets."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/follows/{kind}/{target_id}:
+    get:
+      tags: ["Member"]
+      operationId: "get_follow"
+      summary: "Read my follow state"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Kind"
+        -
+          $ref: "#/components/parameters/Target"
+      responses:
+        "200":
+          description: "Read my follow state."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowState"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    post:
+      tags: ["Member"]
+      operationId: "follow"
+      summary: "Follow a writer or tag once"
+      description: "Repeated requests for the same membership return 204. Only the first insertion changes counts or activity."
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Kind"
+        -
+          $ref: "#/components/parameters/Target"
+      responses:
+        "204":
+          description: "Follow a writer or tag once."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    delete:
+      tags: ["Member"]
+      operationId: "unfollow"
+      summary: "Remove a follow if present"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Kind"
+        -
+          $ref: "#/components/parameters/Target"
+      responses:
+        "204":
+          description: "Remove a follow if present."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/posts/{id}/like:
+    post:
+      tags: ["Member"]
+      operationId: "like_post"
+      summary: "Like a published post once"
+      description: "Repeated requests for the same membership return 204. Only the first insertion changes counts or activity."
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: "Like a published post once."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    delete:
+      tags: ["Member"]
+      operationId: "unlike_post"
+      summary: "Remove my like if present"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: "Remove my like if present."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/posts/{id}/bookmark:
+    post:
+      tags: ["Member"]
+      operationId: "bookmark_post"
+      summary: "Save a published post once"
+      description: "Repeated requests for the same membership return 204. Only the first insertion changes counts or activity."
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: "Save a published post once."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    delete:
+      tags: ["Member"]
+      operationId: "unbookmark_post"
+      summary: "Remove my bookmark if present"
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: "Remove my bookmark if present."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/reports:
+    post:
+      tags: ["Member"]
+      operationId: "report_target"
+      summary: "Create a report or reuse my open report on that target"
+      description: "One open case per reporter, target type and target ID. Concurrent submissions share the original receipt. Only the committed insert records an activity event."
+      security:
+        -
+          Access: []
+      x-roles: ["reader", "author", "editor", "admin"]
+      x-rate-limit: "5/user/hour"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewReport"
+      responses:
+        "200":
+          description: "Existing open report. Return its original receipt without changing the report."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+        "201":
+          description: "New report created. Return its receipt."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/posts:
+    get:
+      tags: ["Writer"]
+      operationId: "list_own_posts"
+      summary: "List my nondeleted posts"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/OwnStatus"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List my nondeleted posts."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnSummaryPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    post:
+      tags: ["Writer"]
+      operationId: "create_post"
+      summary: "Create a private draft"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Copy"
+      responses:
+        "201":
+          description: "Create a private draft."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnPost"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/posts/{id}:
+    get:
+      tags: ["Writer"]
+      operationId: "get_own_post"
+      summary: "Read my working copy and state"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: "Read my working copy and state."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnPost"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    patch:
+      tags: ["Writer"]
+      operationId: "save_post"
+      summary: "Update selected fields of my working copy at a version"
+      description: "Send version and a nonempty working object. Merge supplied fields atomically into the private copy. Omitted fields retain their values. A stale version returns 409."
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveCopy"
+      responses:
+        "200":
+          description: "Update selected fields of my working copy at a version."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnPost"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    delete:
+      tags: ["Writer"]
+      operationId: "delete_post"
+      summary: "Tombstone my unlocked post"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+        -
+          $ref: "#/components/parameters/Version"
+      responses:
+        "204":
+          description: "Tombstone my unlocked post."
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/posts/{id}/publish:
+    post:
+      tags: ["Writer"]
+      operationId: "publish_post"
+      summary: "Release my validated working copy"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Revision"
+      responses:
+        "200":
+          description: "Release my validated working copy."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnPost"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/posts/{id}/archive:
+    post:
+      tags: ["Writer"]
+      operationId: "archive_post"
+      summary: "Withdraw my published article"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Revision"
+      responses:
+        "200":
+          description: "Withdraw my published article."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnPost"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/preview:
+    post:
+      tags: ["Writer"]
+      operationId: "preview_post"
+      summary: "Render Markdown through the publication pipeline"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "30/user/min"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewRequest"
+      responses:
+        "200":
+          description: "Render Markdown through the publication pipeline."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preview"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/media:
+    post:
+      tags: ["Writer"]
+      operationId: "create_upload"
+      summary: "Sign a five-minute staging policy"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "20/user/hour"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadRequest"
+      responses:
+        "201":
+          description: "Sign a five-minute staging policy."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadTicket"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/media/{id}/complete:
+    post:
+      tags: ["Writer"]
+      operationId: "complete_upload"
+      summary: "Pin my upload and enqueue processing once"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "20/user/hour"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: "Pin my upload and enqueue processing once."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Media"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/media/{id}:
+    get:
+      tags: ["Writer"]
+      operationId: "get_media"
+      summary: "Poll my media and obtain a ready preview"
+      security:
+        -
+          Access: []
+      x-roles: ["author", "editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: "Poll my media and obtain a ready preview."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Media"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/analytics:
+    get:
+      tags: ["Staff"]
+      operationId: "get_analytics"
+      summary: "Read daily UTC volumes with zero filling"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/From"
+        -
+          $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: "Read daily UTC volumes with zero filling."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analytics"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/posts:
+    get:
+      tags: ["Staff"]
+      operationId: "list_staff_posts"
+      summary: "List released content in one state"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/StaffStatus"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List released content in one state."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffPostPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/posts/{id}:
+    get:
+      tags: ["Staff"]
+      operationId: "get_staff_post"
+      summary: "Inspect the last released snapshot"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: "Inspect the last released snapshot."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffPost"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/posts/{id}/decision:
+    post:
+      tags: ["Staff"]
+      operationId: "moderate_post"
+      summary: "Hide a publication or clear its hold to archived"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostDecision"
+      responses:
+        "200":
+          description: "Hide a publication or clear its hold to archived."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffPost"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/comments:
+    get:
+      tags: ["Staff"]
+      operationId: "list_staff_comments"
+      summary: "List comments in one queue"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/CommentStatus"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List comments in one queue."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewCommentPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/comments/{id}:
+    get:
+      tags: ["Staff"]
+      operationId: "get_staff_comment"
+      summary: "Inspect a nondeleted comment"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: "Inspect a nondeleted comment."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewComment"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/comments/{id}/decision:
+    post:
+      tags: ["Staff"]
+      operationId: "moderate_comment"
+      summary: "Approve or hide a comment"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentDecision"
+      responses:
+        "200":
+          description: "Approve or hide a comment."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewComment"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/reports:
+    get:
+      tags: ["Staff"]
+      operationId: "list_reports"
+      summary: "List cases by disposition"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/ReportStatus"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List cases by disposition."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/reports/{id}:
+    get:
+      tags: ["Staff"]
+      operationId: "get_report"
+      summary: "Inspect case and target reference"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: "Inspect case and target reference."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/reports/{id}/decision:
+    post:
+      tags: ["Staff"]
+      operationId: "close_report"
+      summary: "Resolve or dismiss an open case"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["editor", "admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Disposition"
+      responses:
+        "200":
+          description: "Resolve or dismiss an open case."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/users:
+    get:
+      tags: ["Admin"]
+      operationId: "list_users"
+      summary: "List users with exact email or status filters"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/UserStatus"
+        -
+          $ref: "#/components/parameters/Email"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "List users with exact email or status filters."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/users/{id}:
+    get:
+      tags: ["Admin"]
+      operationId: "get_user"
+      summary: "Read account access properties"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: "Read account access properties."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    patch:
+      tags: ["Admin"]
+      operationId: "update_user"
+      summary: "Change role, status or both on another verified account"
+      description: "Send version, reason and at least one editable field. Omitted fields retain their values. The change and audit record commit together. A stale version returns 409."
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountChange"
+      responses:
+        "200":
+          description: "Change role, status or both on another verified account."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/terms:
+    post:
+      tags: ["Admin"]
+      operationId: "create_term"
+      summary: "Create a term with a permanent slug"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["admin"]
+      x-rate-limit: "30/user/min"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTerm"
+      responses:
+        "201":
+          description: "Create a term with a permanent slug."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Term"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/terms/{id}:
+    patch:
+      tags: ["Admin"]
+      operationId: "update_term"
+      summary: "Change the name, availability or both for a term"
+      description: "Send version, reason and at least one editable field. Omitted fields retain their values. The change and audit record commit together. A stale version returns 409."
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["admin"]
+      x-rate-limit: "30/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TermChange"
+      responses:
+        "200":
+          description: "Change the name, availability or both for a term."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Term"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/settings:
+    get:
+      tags: ["Admin"]
+      operationId: "get_settings"
+      summary: "Load all site settings with their version"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["admin"]
+      x-rate-limit: "120/user/min"
+      responses:
+        "200":
+          description: "Load all site settings with their version."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+    patch:
+      tags: ["Admin"]
+      operationId: "update_settings"
+      summary: "Update selected site settings"
+      description: "Send version, reason and at least one editable field. Omitted fields retain their values. The change and audit record commit together. A stale version returns 409."
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["admin"]
+      x-rate-limit: "30/user/min"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsChange"
+      responses:
+        "200":
+          description: "Update selected site settings."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "415":
+          $ref: "#/components/responses/Error415"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /admin/audit:
+    get:
+      tags: ["Admin"]
+      operationId: "list_audit"
+      summary: "Search committed staff events"
+      security:
+        -
+          Access: []
+          StaffGateway: []
+      x-roles: ["admin"]
+      x-rate-limit: "120/user/min"
+      parameters:
+        -
+          $ref: "#/components/parameters/Actor"
+        -
+          $ref: "#/components/parameters/Action"
+        -
+          $ref: "#/components/parameters/Cursor"
+        -
+          $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: "Search committed staff events."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEventPage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+        "503":
+          $ref: "#/components/responses/Error503"
+components:
+  securitySchemes:
+    Access:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "Ten-minute JWT with current account and family checks. Staff actions require console audience."
+    Refresh:
+      type: "apiKey"
+      in: "cookie"
+      name: "__Host-blog_rt"
+      description: "Single-use refresh secret. Logout accepts a known family token."
+    StaffGateway:
+      type: "apiKey"
+      in: "cookie"
+      name: "__Host-staff"
+      description: "MFA gateway session on staff origin. Ingress verifies and forwards a signed identity assertion. Also required on all staff-host requests."
+  parameters:
+    Id:
+      name: "id"
+      in: "path"
+      required: true
+      description: "Resource ID."
+      schema:
+        $ref: "#/components/schemas/Id"
+    Slug:
+      name: "slug"
+      in: "path"
+      required: true
+      description: "Permanent article slug."
+      schema:
+        type: "string"
+        minLength: 1
+        maxLength: 100
+        pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    Handle:
+      name: "handle"
+      in: "path"
+      required: true
+      description: "Canonical author handle."
+      schema:
+        type: "string"
+        pattern: "^[a-z0-9_]{3,30}$"
+    TermKind:
+      name: "kind"
+      in: "path"
+      required: true
+      description: "Term namespace."
+      schema:
+        type: "string"
+        enum: ["category", "tag"]
+    TermSlug:
+      name: "slug"
+      in: "path"
+      required: true
+      description: "Canonical term slug."
+      schema:
+        type: "string"
+        minLength: 1
+        maxLength: 80
+        pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    Kind:
+      name: "kind"
+      in: "path"
+      required: true
+      description: "Follow type."
+      schema:
+        type: "string"
+        enum: ["author", "tag"]
+    Target:
+      name: "target_id"
+      in: "path"
+      required: true
+      description: "User or tag ID for this kind."
+      schema:
+        $ref: "#/components/schemas/Id"
+    Size:
+      name: "size"
+      in: "path"
+      required: true
+      description: "WebP width preset."
+      schema:
+        type: "string"
+        enum: ["small", "large"]
+    CoverId:
+      name: "cover_id"
+      in: "path"
+      required: true
+      description: "Current published cover ID."
+      schema:
+        $ref: "#/components/schemas/Id"
+    Limit:
+      name: "limit"
+      in: "query"
+      required: false
+      description: "Maximum number of results."
+      schema:
+        type: "integer"
+        minimum: 1
+        maximum: 50
+        default: 20
+    Cursor:
+      name: "cursor"
+      in: "query"
+      required: false
+      description: "Opaque continuation bound to query and principal."
+      schema:
+        type: "string"
+        minLength: 1
+        maxLength: 2048
+    Query:
+      name: "q"
+      in: "query"
+      required: false
+      description: "Space-separated words. Any word may match."
+      schema:
+        type: "string"
+        minLength: 2
+        maxLength: 100
+    Author:
+      name: "author_id"
+      in: "query"
+      required: false
+      description: "Exact author."
+      schema:
+        $ref: "#/components/schemas/Id"
+    Category:
+      name: "category_id"
+      in: "query"
+      required: false
+      description: "Exact category."
+      schema:
+        $ref: "#/components/schemas/Id"
+    Tag:
+      name: "tag_id"
+      in: "query"
+      required: false
+      description: "Exact tag."
+      schema:
+        $ref: "#/components/schemas/Id"
+    TermType:
+      name: "kind"
+      in: "query"
+      required: true
+      description: "One term namespace."
+      schema:
+        type: "string"
+        enum: ["category", "tag"]
+    TermStatus:
+      name: "status"
+      in: "query"
+      required: false
+      description: "Omit to include retired terms."
+      schema:
+        type: "string"
+        enum: ["active", "retired"]
+    OwnStatus:
+      name: "status"
+      in: "query"
+      required: false
+      description: "Owner library state."
+      schema:
+        type: "string"
+        enum: ["draft", "published", "archived", "hidden"]
+    StaffStatus:
+      name: "status"
+      in: "query"
+      required: true
+      description: "Released post state."
+      schema:
+        type: "string"
+        enum: ["published", "archived", "hidden"]
+    CommentStatus:
+      name: "status"
+      in: "query"
+      required: true
+      description: "Comment queue."
+      schema:
+        type: "string"
+        enum: ["pending", "visible", "hidden"]
+    ReportStatus:
+      name: "status"
+      in: "query"
+      required: true
+      description: "Case queue."
+      schema:
+        type: "string"
+        enum: ["open", "resolved", "dismissed"]
+    UserStatus:
+      name: "status"
+      in: "query"
+      required: false
+      description: "Account state."
+      schema:
+        type: "string"
+        enum: ["pending", "active", "suspended"]
+    Email:
+      name: "email"
+      in: "query"
+      required: false
+      description: "Exact normalized email. Redact from logs."
+      schema:
+        type: "string"
+        minLength: 1
+        maxLength: 254
+        format: "email"
+    Actor:
+      name: "actor_id"
+      in: "query"
+      required: false
+      description: "Acting staff user."
+      schema:
+        $ref: "#/components/schemas/Id"
+    Action:
+      name: "action"
+      in: "query"
+      required: false
+      description: "Exact privileged operation ID."
+      schema:
+        type: "string"
+        minLength: 1
+        maxLength: 64
+    From:
+      name: "from"
+      in: "query"
+      required: true
+      description: "First UTC date inclusive."
+      schema:
+        type: "string"
+        format: "date"
+    To:
+      name: "to"
+      in: "query"
+      required: true
+      description: "Last UTC date inclusive. At most 31 days."
+      schema:
+        type: "string"
+        format: "date"
+    Browser:
+      name: "X-Blog-Request"
+      in: "header"
+      required: true
+      description: "Same-origin browser request marker."
+      schema:
+        type: "string"
+        const: "1"
+    Origin:
+      name: "Origin"
+      in: "header"
+      required: true
+      description: "Exact trusted origin matching the ingress."
+      schema:
+        type: "string"
+        format: "uri"
+    Version:
+      name: "version"
+      in: "query"
+      required: true
+      description: "Expected resource version."
+      schema:
+        $ref: "#/components/schemas/Version"
+  responses:
+    Error400:
+      description: "Malformed input, unknown field, invalid link, filter or cursor."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error401:
+      description: "Invalid credentials, missing, expired or revoked authentication."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error403:
+      description: "Policy, site switch, gateway, origin or role denies access."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error404:
+      description: "Resource missing or concealed by visibility or ownership."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error409:
+      description: "Stale version, unique conflict, quota or invalid state transition."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error413:
+      description: "Request or declared upload exceeds its size budget."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error415:
+      description: "Unsupported request or declared image type."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error422:
+      description: "Well-formed content violates a publishing or domain rule."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error429:
+      description: "Rate budget exhausted. Retry after the indicated delay."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+      headers:
+        Retry-After:
+          required: true
+          description: "Seconds until the next permitted request."
+          schema:
+            type: "integer"
+            minimum: 1
+    Error500:
+      description: "Unexpected server failure."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Error503:
+      description: "Dependency unavailable or query time budget exhausted."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Id:
+      type: "string"
+      pattern: "^[0-9a-f]{24}$"
+    Version:
+      type: "integer"
+      minimum: 1
+      maximum: 9007199254740991
+    Error:
+      type: "object"
+      additionalProperties: false
+      properties:
+        code:
+          type: "string"
+          minLength: 1
+          maxLength: 64
+        message:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        request_id:
+          type: "string"
+          minLength: 1
+          maxLength: 64
+        fields:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              path:
+                type: "string"
+                minLength: 1
+                maxLength: 120
+              issue:
+                type: "string"
+                minLength: 1
+                maxLength: 160
+            required: ["path", "issue"]
+          maxItems: 30
+      required: ["code", "message", "request_id"]
+    Register:
+      type: "object"
+      additionalProperties: false
+      properties:
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+        handle:
+          type: "string"
+          pattern: "^[a-z0-9_]{3,30}$"
+        display_name:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        password:
+          type: "string"
+          minLength: 12
+          maxLength: 128
+          format: "password"
+          writeOnly: true
+      required: ["email", "handle", "display_name", "password"]
+    Login:
+      type: "object"
+      additionalProperties: false
+      properties:
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+        password:
+          type: "string"
+          minLength: 12
+          maxLength: 128
+          format: "password"
+          writeOnly: true
+      required: ["email", "password"]
+    Email:
+      type: "object"
+      additionalProperties: false
+      properties:
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+      required: ["email"]
+    Challenge:
+      type: "object"
+      additionalProperties: false
+      properties:
+        token:
+          type: "string"
+          minLength: 32
+          maxLength: 256
+          writeOnly: true
+      required: ["token"]
+    Reset:
+      type: "object"
+      additionalProperties: false
+      properties:
+        token:
+          type: "string"
+          minLength: 32
+          maxLength: 256
+          writeOnly: true
+        password:
+          type: "string"
+          minLength: 12
+          maxLength: 128
+          format: "password"
+          writeOnly: true
+      required: ["token", "password"]
+    Session:
+      type: "object"
+      additionalProperties: false
+      properties:
+        access_token:
+          type: "string"
+          minLength: 1
+          maxLength: 4096
+        expires_in:
+          type: "integer"
+          const: 600
+        user:
+          $ref: "#/components/schemas/Profile"
+      required: ["access_token", "expires_in", "user"]
+    Profile:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        handle:
+          type: "string"
+          pattern: "^[a-z0-9_]{3,30}$"
+        display_name:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+        role:
+          type: "string"
+          enum: ["reader", "author", "editor", "admin"]
+        status:
+          type: "string"
+          enum: ["pending", "active", "suspended"]
+        version:
+          $ref: "#/components/schemas/Version"
+        can_enroll:
+          type: "boolean"
+      required: ["id", "handle", "display_name", "email", "role", "status", "version", "can_enroll"]
+    Enrollment:
+      type: "object"
+      additionalProperties: false
+      properties:
+        terms_version:
+          type: "string"
+          const: "v1"
+      required: ["terms_version"]
+    Account:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        handle:
+          type: "string"
+          pattern: "^[a-z0-9_]{3,30}$"
+        display_name:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+        role:
+          type: "string"
+          enum: ["reader", "author", "editor", "admin"]
+        status:
+          type: "string"
+          enum: ["pending", "active", "suspended"]
+        version:
+          $ref: "#/components/schemas/Version"
+        can_enroll:
+          type: "boolean"
+        created_at:
+          type: "string"
+          format: "date-time"
+      required: ["id", "handle", "display_name", "email", "role", "status", "version", "can_enroll", "created_at"]
+    AccountChange:
+      type: "object"
+      additionalProperties: false
+      properties:
+        role:
+          type: "string"
+          enum: ["reader", "author", "editor", "admin"]
+        status:
+          type: "string"
+          enum: ["active", "suspended"]
+        version:
+          $ref: "#/components/schemas/Version"
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+      required: ["version", "reason"]
+      minProperties: 3
+      examples:
+        - {"version": 2, "reason": "Published spam", "status": "suspended"}
+    Author:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        handle:
+          type: "string"
+          pattern: "^[a-z0-9_]{3,30}$"
+        display_name:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+      required: ["id", "handle", "display_name"]
+    Term:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        kind:
+          type: "string"
+          enum: ["category", "tag"]
+        slug:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 60
+        status:
+          type: "string"
+          enum: ["active", "retired"]
+        version:
+          $ref: "#/components/schemas/Version"
+      required: ["id", "kind", "slug", "name", "status", "version"]
+    NewTerm:
+      type: "object"
+      additionalProperties: false
+      properties:
+        kind:
+          type: "string"
+          enum: ["category", "tag"]
+        slug:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 60
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+      required: ["kind", "slug", "name", "reason"]
+    TermChange:
+      type: "object"
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 60
+        status:
+          type: "string"
+          enum: ["active", "retired"]
+        version:
+          $ref: "#/components/schemas/Version"
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+      required: ["version", "reason"]
+      minProperties: 3
+      examples:
+        - {"version": 3, "reason": "Correct spelling", "name": "Gardening"}
+    Site:
+      type: "object"
+      additionalProperties: false
+      properties:
+        site_name:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        description:
+          type: "string"
+          minLength: 1
+          maxLength: 240
+        registration_open:
+          type: "boolean"
+        comments_open:
+          type: "boolean"
+      required: ["site_name", "description", "registration_open", "comments_open"]
+    Settings:
+      type: "object"
+      additionalProperties: false
+      properties:
+        site_name:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        description:
+          type: "string"
+          minLength: 1
+          maxLength: 240
+        registration_open:
+          type: "boolean"
+        comments_open:
+          type: "boolean"
+        version:
+          $ref: "#/components/schemas/Version"
+      required: ["site_name", "description", "registration_open", "comments_open", "version"]
+    SettingsChange:
+      type: "object"
+      additionalProperties: false
+      properties:
+        site_name:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        description:
+          type: "string"
+          minLength: 1
+          maxLength: 240
+        registration_open:
+          type: "boolean"
+        comments_open:
+          type: "boolean"
+        version:
+          $ref: "#/components/schemas/Version"
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+      required: ["version", "reason"]
+      minProperties: 3
+      examples:
+        - {"version": 7, "reason": "Pause new comments", "comments_open": false}
+    Cover:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        alt:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+        small_url:
+          type: "string"
+          format: "uri"
+        large_url:
+          type: "string"
+          format: "uri"
+        small:
+          type: "object"
+          additionalProperties: false
+          properties:
+            width:
+              type: "integer"
+              minimum: 1
+              maximum: 9007199254740991
+            height:
+              type: "integer"
+              minimum: 1
+              maximum: 9007199254740991
+          required: ["width", "height"]
+        large:
+          type: "object"
+          additionalProperties: false
+          properties:
+            width:
+              type: "integer"
+              minimum: 1
+              maximum: 9007199254740991
+            height:
+              type: "integer"
+              minimum: 1
+              maximum: 9007199254740991
+          required: ["width", "height"]
+      required: ["id", "alt", "small_url", "large_url", "small", "large"]
+    PostCard:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        slug:
+          type: "string"
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+        author:
+          $ref: "#/components/schemas/Author"
+        category:
+          $ref: "#/components/schemas/Term"
+        tags:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Term"
+          maxItems: 5
+        cover:
+          $ref: "#/components/schemas/Cover"
+        excerpt:
+          type: "string"
+          minLength: 0
+          maxLength: 240
+        published_at:
+          type: "string"
+          format: "date-time"
+        live_updated_at:
+          type: "string"
+          format: "date-time"
+        like_count:
+          type: "integer"
+          minimum: 0
+          maximum: 9007199254740991
+        comment_count:
+          type: "integer"
+          minimum: 0
+          maximum: 9007199254740991
+      required: ["id", "slug", "title", "author", "category", "tags", "excerpt", "published_at", "live_updated_at", "like_count", "comment_count"]
+    Article:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        slug:
+          type: "string"
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+        author:
+          $ref: "#/components/schemas/Author"
+        category:
+          $ref: "#/components/schemas/Term"
+        tags:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Term"
+          maxItems: 5
+        cover:
+          $ref: "#/components/schemas/Cover"
+        excerpt:
+          type: "string"
+          minLength: 0
+          maxLength: 240
+        published_at:
+          type: "string"
+          format: "date-time"
+        live_updated_at:
+          type: "string"
+          format: "date-time"
+        like_count:
+          type: "integer"
+          minimum: 0
+          maximum: 9007199254740991
+        comment_count:
+          type: "integer"
+          minimum: 0
+          maximum: 9007199254740991
+        html:
+          type: "string"
+          minLength: 1
+          maxLength: 524288
+      required: ["id", "slug", "title", "author", "category", "tags", "excerpt", "published_at", "live_updated_at", "like_count", "comment_count", "html"]
+    Copy:
+      type: "object"
+      additionalProperties: false
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+        markdown:
+          type: "string"
+          minLength: 0
+          maxLength: 100000
+        category_id:
+          $ref: "#/components/schemas/Id"
+        tag_ids:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Id"
+          maxItems: 5
+          uniqueItems: true
+        cover_id:
+          $ref: "#/components/schemas/Id"
+        cover_alt:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+      required: ["title", "markdown", "tag_ids"]
+      dependentRequired:
+        cover_id: ["cover_alt"]
+        cover_alt: ["cover_id"]
+    WorkingChange:
+      type: "object"
+      description: "Send only changed fields. Use null to remove the category or the cover and its alt text. An alt-only edit requires an existing cover."
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+        markdown:
+          type: "string"
+          maxLength: 100000
+        category_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        tag_ids:
+          type: "array"
+          description: "Replace the complete tag list. An empty list clears all tags."
+          items:
+            $ref: "#/components/schemas/Id"
+          maxItems: 5
+          uniqueItems: true
+        cover_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        cover_alt:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+      if:
+        required: ["cover_id"]
+      then:
+        if:
+          properties:
+            cover_id:
+              type: "null"
+        then:
+          not:
+            required: ["cover_alt"]
+        else:
+          required: ["cover_alt"]
+    SaveCopy:
+      type: "object"
+      additionalProperties: false
+      properties:
+        working:
+          $ref: "#/components/schemas/WorkingChange"
+        version:
+          $ref: "#/components/schemas/Version"
+      required: ["working", "version"]
+      examples:
+        - {"version": 3, "working": {"title": "A seed"}}
+        - {"version": 4, "working": {"cover_id": null, "tag_ids": []}}
+    PreviewRequest:
+      type: "object"
+      additionalProperties: false
+      properties:
+        markdown:
+          type: "string"
+          minLength: 0
+          maxLength: 100000
+      required: ["markdown"]
+    Preview:
+      type: "object"
+      additionalProperties: false
+      properties:
+        html:
+          type: "string"
+          minLength: 0
+          maxLength: 524288
+      required: ["html"]
+    Revision:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version:
+          $ref: "#/components/schemas/Version"
+      required: ["version"]
+    OwnPost:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        status:
+          type: "string"
+          enum: ["draft", "published", "archived", "hidden"]
+        slug:
+          type: "string"
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        working:
+          $ref: "#/components/schemas/Copy"
+        version:
+          $ref: "#/components/schemas/Version"
+        updated_at:
+          type: "string"
+          format: "date-time"
+        published_at:
+          type: "string"
+          format: "date-time"
+        live_updated_at:
+          type: "string"
+          format: "date-time"
+      required: ["id", "status", "working", "version", "updated_at"]
+    OwnSummary:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        status:
+          type: "string"
+          enum: ["draft", "published", "archived", "hidden"]
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 160
+        slug:
+          type: "string"
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        version:
+          $ref: "#/components/schemas/Version"
+        updated_at:
+          type: "string"
+          format: "date-time"
+      required: ["id", "status", "title", "version", "updated_at"]
+    StaffPost:
+      type: "object"
+      additionalProperties: false
+      properties:
+        article:
+          $ref: "#/components/schemas/Article"
+        status:
+          type: "string"
+          enum: ["published", "archived", "hidden"]
+        version:
+          $ref: "#/components/schemas/Version"
+        updated_at:
+          type: "string"
+          format: "date-time"
+      required: ["article", "status", "version", "updated_at"]
+    PostDecision:
+      type: "object"
+      additionalProperties: false
+      properties:
+        action:
+          type: "string"
+          enum: ["hide", "clear"]
+        version:
+          $ref: "#/components/schemas/Version"
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+      required: ["action", "version", "reason"]
+    Comment:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        post_id:
+          $ref: "#/components/schemas/Id"
+        author:
+          $ref: "#/components/schemas/Author"
+        body:
+          type: "string"
+          minLength: 1
+          maxLength: 2000
+        created_at:
+          type: "string"
+          format: "date-time"
+        version:
+          $ref: "#/components/schemas/Version"
+      required: ["id", "post_id", "author", "body", "created_at", "version"]
+    CommentText:
+      type: "object"
+      additionalProperties: false
+      properties:
+        body:
+          type: "string"
+          minLength: 1
+          maxLength: 2000
+      required: ["body"]
+    ReviewComment:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        post_id:
+          $ref: "#/components/schemas/Id"
+        author:
+          $ref: "#/components/schemas/Author"
+        body:
+          type: "string"
+          minLength: 1
+          maxLength: 2000
+        created_at:
+          type: "string"
+          format: "date-time"
+        version:
+          $ref: "#/components/schemas/Version"
+        status:
+          type: "string"
+          enum: ["pending", "visible", "hidden"]
+      required: ["id", "post_id", "author", "body", "created_at", "version", "status"]
+    CommentDecision:
+      type: "object"
+      additionalProperties: false
+      properties:
+        action:
+          type: "string"
+          enum: ["approve", "hide"]
+        version:
+          $ref: "#/components/schemas/Version"
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+      required: ["action", "version", "reason"]
+    ViewerState:
+      type: "object"
+      additionalProperties: false
+      properties:
+        liked:
+          type: "boolean"
+        bookmarked:
+          type: "boolean"
+      required: ["liked", "bookmarked"]
+    Follow:
+      type: "object"
+      additionalProperties: false
+      properties:
+        kind:
+          type: "string"
+          enum: ["author", "tag"]
+        target_id:
+          $ref: "#/components/schemas/Id"
+        label:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        created_at:
+          type: "string"
+          format: "date-time"
+      required: ["kind", "target_id", "label", "created_at"]
+    FollowState:
+      type: "object"
+      additionalProperties: false
+      properties:
+        following:
+          type: "boolean"
+      required: ["following"]
+    NewReport:
+      type: "object"
+      additionalProperties: false
+      properties:
+        target_type:
+          type: "string"
+          enum: ["post", "comment"]
+        target_id:
+          $ref: "#/components/schemas/Id"
+        reason:
+          type: "string"
+          enum: ["spam", "abuse", "copyright", "other"]
+        detail:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+      required: ["target_type", "target_id", "reason"]
+    Receipt:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        created_at:
+          type: "string"
+          format: "date-time"
+      required: ["id", "created_at"]
+    Report:
+      type: "object"
+      additionalProperties: false
+      properties:
+        target_type:
+          type: "string"
+          enum: ["post", "comment"]
+        target_id:
+          $ref: "#/components/schemas/Id"
+        reason:
+          type: "string"
+          enum: ["spam", "abuse", "copyright", "other"]
+        detail:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        id:
+          $ref: "#/components/schemas/Id"
+        reporter_id:
+          $ref: "#/components/schemas/Id"
+        status:
+          type: "string"
+          enum: ["open", "resolved", "dismissed"]
+        created_at:
+          type: "string"
+          format: "date-time"
+        version:
+          $ref: "#/components/schemas/Version"
+        closed_at:
+          type: "string"
+          format: "date-time"
+        closed_by:
+          $ref: "#/components/schemas/Id"
+        resolution:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+      required: ["target_type", "target_id", "reason", "id", "reporter_id", "status", "created_at", "version"]
+    Disposition:
+      type: "object"
+      additionalProperties: false
+      properties:
+        status:
+          type: "string"
+          enum: ["resolved", "dismissed"]
+        resolution:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        version:
+          $ref: "#/components/schemas/Version"
+      required: ["status", "resolution", "version"]
+    UploadRequest:
+      type: "object"
+      additionalProperties: false
+      properties:
+        content_type:
+          type: "string"
+          enum: ["image/jpeg", "image/png", "image/webp"]
+        bytes:
+          type: "integer"
+          minimum: 1
+          maximum: 5242880
+      required: ["content_type", "bytes"]
+    UploadTicket:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        upload_url:
+          type: "string"
+          format: "uri"
+        fields:
+          type: "object"
+          additionalProperties:
+            type: "string"
+          minProperties: 1
+        expires_at:
+          type: "string"
+          format: "date-time"
+      required: ["id", "upload_url", "fields", "expires_at"]
+    Media:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        status:
+          type: "string"
+          enum: ["pending", "queued", "processing", "ready", "failed"]
+        preview_url:
+          type: "string"
+          format: "uri"
+        failure_code:
+          type: "string"
+          minLength: 1
+          maxLength: 40
+      required: ["id", "status"]
+    DayCounts:
+      type: "object"
+      additionalProperties: false
+      properties:
+        day:
+          type: "string"
+          format: "date"
+        signups:
+          type: "integer"
+          minimum: 0
+          maximum: 9007199254740991
+        first_publications:
+          type: "integer"
+          minimum: 0
+          maximum: 9007199254740991
+        comments:
+          type: "integer"
+          minimum: 0
+          maximum: 9007199254740991
+        reports:
+          type: "integer"
+          minimum: 0
+          maximum: 9007199254740991
+      required: ["day", "signups", "first_publications", "comments", "reports"]
+    Analytics:
+      type: "object"
+      additionalProperties: false
+      properties:
+        days:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/DayCounts"
+          maxItems: 31
+      required: ["days"]
+    AuditEvent:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        actor_id:
+          $ref: "#/components/schemas/Id"
+        action:
+          type: "string"
+          minLength: 1
+          maxLength: 64
+        target_type:
+          type: "string"
+          enum: ["user", "post", "comment", "term", "report", "settings"]
+        target_id:
+          type: "string"
+          minLength: 1
+          maxLength: 24
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        request_id:
+          type: "string"
+          minLength: 1
+          maxLength: 64
+        result:
+          type: "string"
+          enum: ["success"]
+        created_at:
+          type: "string"
+          format: "date-time"
+      required: ["id", "actor_id", "action", "target_type", "target_id", "reason", "request_id", "result", "created_at"]
+    PostCardPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PostCard"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    TermPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Term"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    CommentPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Comment"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    OwnSummaryPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/OwnSummary"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    FollowPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Follow"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    AccountPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Account"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    StaffPostSummary:
+      type: "object"
+      additionalProperties: false
+      properties:
+        card:
+          $ref: "#/components/schemas/PostCard"
+        status:
+          type: "string"
+          enum: ["published", "archived", "hidden"]
+        version:
+          $ref: "#/components/schemas/Version"
+        updated_at:
+          type: "string"
+          format: "date-time"
+      required: ["card", "status", "version", "updated_at"]
+    StaffPostPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/StaffPostSummary"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    ReviewCommentPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ReviewComment"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    ReportPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Report"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]
+    AuditEventPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+          maxItems: 50
+        next_cursor:
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 2048
+      required: ["items", "next_cursor"]

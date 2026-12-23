@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="t d">
+  <title id="t">kbog</title>
+  <desc id="d">kbog, an open blog platform: write, publish and moderate. Frosted glass over drifting orange, amber, blue and teal color.</desc>
+  <defs>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="64"/></filter>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#1e2952" flood-opacity="0.45"/></filter>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff4b0b"/><stop offset="0.55" stop-color="#ffb547"/><stop offset="1" stop-color="#2f7cf6"/></linearGradient>
+    <clipPath id="panel"><rect x="72" y="64" width="1136" height="272" rx="40"/></clipPath>
+  </defs>
+  <rect width="1280" height="400" fill="#0f141d"/>
+  <g filter="url(#blur)" opacity="0.55">
+    <ellipse cx="1130" cy="60" rx="330" ry="190" fill="#ff6a1a" transform="rotate(-18 1130 60)"/>
+    <ellipse cx="120" cy="250" rx="300" ry="170" fill="#ffb547" transform="rotate(24 120 250)"/>
+    <ellipse cx="980" cy="410" rx="320" ry="170" fill="#2f7cf6" transform="rotate(12 980 410)"/>
+    <ellipse cx="430" cy="40" rx="200" ry="110" fill="#14b8a6" transform="rotate(-32 430 40)"/>
+  </g>
+  <g filter="url(#lift)">
+    <rect x="72" y="64" width="1136" height="272" rx="40" fill="#ffffff" fill-opacity="0.07"/>
+  </g>
+  <rect x="72" y="64" width="1136" height="272" rx="40" fill="url(#sheen)"/>
+  <rect x="72.5" y="64.5" width="1135" height="271" rx="39.5" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="1"/>
+  <g clip-path="url(#panel)"><rect x="72" y="64" width="1136" height="1.5" fill="#fff" fill-opacity="0.5"/></g>
+  <g font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif">
+    <text x="128" y="206" font-size="112" font-weight="800" letter-spacing="-4" fill="#f8fafc">kbog</text>
+    <text x="132" y="258" font-size="26" font-weight="500" fill="#a0aec0">Write. Publish. Moderate. One open blog platform.</text>
+    <g transform="translate(132 286)">
+      <rect width="150" height="34" rx="17" fill="#d63a00"/>
+      <text x="75" y="23" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Blog platform</text>
+      <g font-size="14" font-weight="600" fill="#f8fafc">
+        <rect x="162" width="96" height="34" rx="17" fill="#ffffff" fill-opacity="0.10" stroke="#fff" stroke-opacity="0.28" stroke-width="0.5"/><text x="210" y="23" text-anchor="middle">NestJS</text>
+        <rect x="270" width="110" height="34" rx="17" fill="#ffffff" fill-opacity="0.10" stroke="#fff" stroke-opacity="0.28" stroke-width="0.5"/><text x="325" y="23" text-anchor="middle">React 19</text>
+        <rect x="392" width="116" height="34" rx="17" fill="#ffffff" fill-opacity="0.10" stroke="#fff" stroke-opacity="0.28" stroke-width="0.5"/><text x="450" y="23" text-anchor="middle">MongoDB</text>
+        <rect x="520" width="84" height="34" rx="17" fill="#ffffff" fill-opacity="0.10" stroke="#fff" stroke-opacity="0.28" stroke-width="0.5"/><text x="562" y="23" text-anchor="middle">Vite</text>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(900 118)" font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif">
+    <rect width="236" height="164" rx="28" fill="#fff" fill-opacity="0.08" stroke="#fff" stroke-opacity="0.28" stroke-width="0.5"/>
+    <text x="28" y="52" font-size="15" font-weight="600" fill="#a0aec0">Sign in with</text>
+    <g font-size="17" font-weight="700" fill="#f8fafc">
+      <text x="28" y="86">Google</text><text x="28" y="114">Facebook</text><text x="28" y="142">KAuth &#183; password</text>
+    </g>
+    <circle cx="200" cy="48" r="7" fill="#ff4b0b"/>
+  </g>
+</svg>

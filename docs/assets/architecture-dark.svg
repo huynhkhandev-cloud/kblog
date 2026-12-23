@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-labelledby="t d">
+  <title id="t">kbog architecture</title>
+  <desc id="d">The reader app and the staff console call one NestJS REST API, which stores data in MongoDB and hands mail to a separate worker that delivers over SMTP.</desc>
+  <defs>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="64"/></filter>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#1e2952" flood-opacity="0.4"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#d63a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect width="1280" height="440" fill="#0f141d"/>
+  <g filter="url(#blur)" opacity="0.5">
+    <ellipse cx="1180" cy="40" rx="260" ry="150" fill="#ff6a1a"/><ellipse cx="80" cy="380" rx="260" ry="140" fill="#ffb547"/>
+    <ellipse cx="760" cy="470" rx="280" ry="130" fill="#2f7cf6"/><ellipse cx="330" cy="20" rx="180" ry="90" fill="#14b8a6"/>
+  </g>
+  <g font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif">
+    <g transform="translate(48 40)"><rect width="300" height="150" rx="28" fill="#fff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.26" stroke-width="0.8" filter="url(#lift)"/><text x="26" y="46" font-size="21" font-weight="800" letter-spacing="-0.5" fill="#f8fafc">app</text><text x="26" y="72" font-size="14" font-weight="500" fill="#a0aec0">Readers and authors</text><text x="26" y="108" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Public site, search, feeds</text><text x="26" y="132" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Studio: write, preview, publish</text></g>
+    <g transform="translate(48 230)"><rect width="300" height="150" rx="28" fill="#fff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.26" stroke-width="0.8" filter="url(#lift)"/><text x="26" y="46" font-size="21" font-weight="800" letter-spacing="-0.5" fill="#f8fafc">console</text><text x="26" y="72" font-size="14" font-weight="500" fill="#a0aec0">Editors and admins</text><text x="26" y="108" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Moderation queues</text><text x="26" y="132" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Accounts, settings, audit</text></g>
+    <g transform="translate(480 110)"><rect width="320" height="220" rx="28" fill="#fff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.26" stroke-width="0.8" filter="url(#lift)"/><text x="26" y="46" font-size="21" font-weight="800" letter-spacing="-0.5" fill="#f8fafc">api</text><text x="26" y="72" font-size="14" font-weight="500" fill="#a0aec0">NestJS REST under /api/v1</text><text x="26" y="108" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Identity: Google, Facebook, KAuth</text><text x="26" y="132" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Password login, provider linking</text><text x="26" y="156" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Posts, community, moderation</text><text x="26" y="180" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Cursor pagination, audit trail</text></g>
+    <g transform="translate(932 40)"><rect width="300" height="150" rx="28" fill="#fff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.26" stroke-width="0.8" filter="url(#lift)"/><text x="26" y="46" font-size="21" font-weight="800" letter-spacing="-0.5" fill="#f8fafc">MongoDB</text><text x="26" y="72" font-size="14" font-weight="500" fill="#a0aec0">Single source of truth</text><text x="26" y="108" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Sessions, posts, comments</text><text x="26" y="132" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Mail outbox, audit events</text></g>
+    <g transform="translate(932 230)"><rect width="300" height="150" rx="28" fill="#fff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.26" stroke-width="0.8" filter="url(#lift)"/><text x="26" y="46" font-size="21" font-weight="800" letter-spacing="-0.5" fill="#f8fafc">mail worker</text><text x="26" y="72" font-size="14" font-weight="500" fill="#a0aec0">Separate process</text><text x="26" y="108" font-size="14" font-weight="500" fill="#f8fafc">&#8226; Leases jobs, retries with backoff</text><text x="26" y="132" font-size="14" font-weight="500" fill="#f8fafc">&#8226; SMTP, Cloudflare Email Sending</text></g>
+  </g>
+  <g fill="none" stroke="#d63a00" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow)">
+    <path d="M348 115 C 410 115, 420 190, 480 200"/><path d="M348 305 C 410 305, 420 240, 480 240"/>
+    <path d="M800 190 C 860 190, 870 115, 932 115"/><path d="M932 305 C 870 305, 860 250, 800 250"/>
+  </g>
+  <g font-family="'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#a0aec0">
+    <text x="372" y="92">HTTPS + cookie session</text><text x="372" y="338">HTTPS + staff gateway</text>
+    <text x="810" y="136">reads and writes</text><text x="810" y="328">claims mail jobs</text>
+  </g>
+</svg>

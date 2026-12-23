@@ -40,3 +40,17 @@ API_INTERNAL_URL=http://localhost:3000/api/v1 PUBLIC_ORIGIN=http://localhost:417
 ```
 
 It serves the built site, returns a real 404 for a missing article, puts the title, description and canonical link in the first response, and owns `/rss.xml`, `/sitemap.xml` and its shards. The home page and article pages are rendered by React on the server with the data already fetched, and the browser hydrates them without asking again. Other routes are drawn in the browser. `npm --prefix app run build` builds both bundles (`dist` and `dist-server`).
+
+## Staff gateway (local fixture)
+
+Console routes need a signed assertion from the staff gateway. Locally, a stand-in plays that part. It signs a five-minute assertion for one account, serves the public key, sends `/api` to the API and everything else to the console dev server. It refuses to start in production or CI, and its "MFA" is a stand-in, not a real second factor.
+
+1. In `api/.env` set `STAFF_ISSUER=http://localhost:5176`, `STAFF_AUDIENCE=kbog-console` and `STAFF_JWKS_URL=http://localhost:5176/jwks.json`, then start the API.
+2. Start the console (`npm --prefix console run dev`, port 5174).
+3. Run the gateway with the email of an editor or admin account:
+
+```bash
+STAFF_FIXTURE_EMAIL=you@example.com npm --prefix api run gateway:fixture
+```
+
+4. Open `http://localhost:5175`. Leaving the three variables unset keeps console routes open in local and test, and closed in production.

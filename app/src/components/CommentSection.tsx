@@ -24,7 +24,7 @@ export function CommentSection({ post_id }: { post_id: string }) {
       const created = await api.post<Comment>(`/me/posts/${post_id}/comments`, { body })
       set_body('')
       if (created.status === 'pending') set_receipt('Thanks. Your comment is waiting for a quick review before it appears.')
-      else window.location.reload()
+      else comments.append_local(created)
     } catch (failure) {
       set_error(failure instanceof ApiError ? failure : undefined)
     } finally {

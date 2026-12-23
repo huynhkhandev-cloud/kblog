@@ -54,6 +54,7 @@ export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSign
     items, loading, error, has_more: cursor !== null,
     load_more: () => cursor && run(cursor),
     retry: () => run(items.length > 0 ? (cursor ?? undefined) : undefined),
+    append_local: (item: T) => set_items((existing) => [...existing, item]),
     remove: (match: (item: T) => boolean) => set_items((existing) => existing.filter((item) => !match(item))),
   }
 }

@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import type { Comment } from '../domain/comment.domain.js';
 import { COMMENTS_COLLECTION } from '../schemas/comment.schema.js';
-import { CommentsRepository, type PublicCommentFilter } from './comments.repository.js';
+import { CommentsRepository, type PublicCommentFilter, type QueueFilter } from './comments.repository.js';
 
 export const COMMENTS_MODEL = COMMENTS_COLLECTION;
 
@@ -28,6 +28,21 @@ export class CommentsMongoRepository extends CommentsRepository {
       ...(before && { $or: [{ created_at: { $lt: before.t } }, { created_at: before.t, _id: { $lt: before.i } }] }),
     };
     return (await this.model.find(query).sort({ created_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Comment[];
+  }
+
+  async find_queue(filter: QueueFilter): Promise<readonly Comment[]> {
+    const before = filter.before;
+    const query: Record<string, unknown> = {
+      status: filter.status,
+      ...(before && { $or: [{ created_at: { $lt: before.t } }, { created_at: before.t, _id: { $lt: before.i } }] }),
+    };
+    return (await this.model.find(query).sort({ created_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Comment[];
+  }
+
+  async staff_transition(id: string, version: number, from: readonly Comment['status'][], to: Comment['status']): Promise<Comment | null> {
+    return (await this.model.findOneAndUpdate(
+      { _id: id, version, status: { $in: [...from] } }, { $set: { status: to, updated_at: new Date() }, $inc: { version: 1 } }, { returnDocument: 'before' },
+    ).lean()) as Comment | null;
   }
 
   async delete_own(id: string, author_id: string, version: number): Promise<Comment | null> {

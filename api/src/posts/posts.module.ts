@@ -13,6 +13,6 @@ import { PostsService } from './services/posts.service.js';
   imports: [IdentityModule, TaxonomyModule, MongooseModule.forFeature([{ name: POSTS_MODEL, schema: post_schema }])],
   controllers: [PostsController],
   providers: [{ provide: PostsRepository, useClass: PostsMongoRepository }, PostsService, PostViewMapper],
-  exports: [PostsService, PostsRepository],
+  exports: [PostsService, PostsRepository, PostViewMapper],
 })
 export class PostsModule {}

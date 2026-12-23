@@ -24,7 +24,16 @@ export interface ReleaseInput {
   readonly slug?: string;
 }
 
+export interface StaffPostFilter {
+  readonly status: 'published' | 'archived' | 'hidden';
+  readonly before?: { readonly t: Date; readonly i: string };
+  readonly limit: number;
+}
+
 export abstract class PostsRepository {
+  abstract find_staff(filter: StaffPostFilter): Promise<readonly Post[]>;
+  /** Staff transition at a version, independent of the author. */
+  abstract staff_transition(id: string, version: number, from: PostStatus, to: PostStatus): Promise<Post | null>;
   abstract insert(post: Post): Promise<void>;
   abstract find_by_id(id: string): Promise<Post | null>;
   abstract find_by_slug(slug: string): Promise<Post | null>;

@@ -4,7 +4,7 @@ import type { Model } from 'mongoose';
 import { rethrow_duplicate } from '../../identity/stores/mongo/mongo.duplicate.util.js';
 import type { CopyChange, Post, PostStatus } from '../domain/post.domain.js';
 import { POSTS_COLLECTION } from '../schemas/post.schema.js';
-import { PostsRepository, type OwnPostFilter, type PublicPostFilter, type ReleaseInput } from './posts.repository.js';
+import { PostsRepository, type OwnPostFilter, type PublicPostFilter, type ReleaseInput, type StaffPostFilter } from './posts.repository.js';
 
 export const POSTS_MODEL = POSTS_COLLECTION;
 
@@ -45,6 +45,17 @@ export class PostsMongoRepository extends PostsRepository {
       ...after_cursor('published_at', filter.before),
     };
     return (await this.model.find(query).sort({ published_at: -1, _id: -1 }).limit(filter.limit + 1).maxTimeMS(2000).lean()) as Post[];
+  }
+
+  async find_staff(filter: StaffPostFilter): Promise<readonly Post[]> {
+    const query: Record<string, unknown> = { status: filter.status, live: { $exists: true }, ...after_cursor('updated_at', filter.before) };
+    return (await this.model.find(query).sort({ updated_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Post[];
+  }
+
+  async staff_transition(id: string, version: number, from: PostStatus, to: PostStatus): Promise<Post | null> {
+    return (await this.model.findOneAndUpdate(
+      { _id: id, version, status: from }, { $set: { status: to, updated_at: new Date() }, $inc: { version: 1 } }, { returnDocument: 'after' },
+    ).lean()) as Post | null;
   }
 
   async save_working(id: string, author_id: string, version: number, change: CopyChange): Promise<Post | null> {

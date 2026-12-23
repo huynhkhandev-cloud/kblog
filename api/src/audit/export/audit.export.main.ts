@@ -5,12 +5,12 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { mongoose_options } from '../../platform/database/database.options.js';
+import { mongo_uri, mongoose_options } from '../../platform/database/database.options.js';
 import { AuditModule } from '../audit.module.js';
 import { AuditExportService, type ExportCheckpoint } from './audit.export.service.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), MongooseModule.forRoot(mongoose_options().uri as string, mongoose_options()), AuditModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), MongooseModule.forRoot(mongo_uri(), mongoose_options()), AuditModule],
 })
 class AuditExportModule {}
 

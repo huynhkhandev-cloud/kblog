@@ -28,7 +28,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const response = http.getResponse<Response>();
     const request = http.getRequest<Request>();
-    const request_id = pick_string(request.headers['x-request-id'], new_uuid_v7(), 64);
+    const request_id = (request as Request & { request_id?: string }).request_id ?? new_uuid_v7();
     const status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     const body = this.body(exception, status, request_id);
     if (status >= 500) this.logger.error(`${request.method} ${request.path} -> ${status} (${request_id})`, exception instanceof Error ? exception.stack : undefined);

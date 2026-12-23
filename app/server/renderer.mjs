@@ -44,28 +44,44 @@ async function traverse(handler) {
   }
 }
 
-async function sitemap_urls() {
-  const urls = []
-  await traverse(async (items) => { for (const post of items) urls.push({ loc: `${ORIGIN}/posts/${post.slug}`, lastmod: post.live_updated_at ?? post.published_at }) })
-  return urls
+const MAX_SHARD_URLS = 45_000
+
+/** One cursor chain; posts, plus the authors and terms those posts use, deduplicated. */
+async function sitemap_groups() {
+  const posts = new Map()
+  const authors = new Map()
+  const terms = new Map()
+  await traverse(async (items) => {
+    for (const post of items) {
+      posts.set(post.slug, { loc: `${ORIGIN}/posts/${encodeURIComponent(post.slug)}`, lastmod: post.live_updated_at ?? post.published_at })
+      if (post.author?.handle) authors.set(post.author.handle, { loc: `${ORIGIN}/authors/${encodeURIComponent(post.author.handle)}` })
+      if (post.category?.slug) terms.set(`categories/${post.category.slug}`, { loc: `${ORIGIN}/categories/${encodeURIComponent(post.category.slug)}` })
+      for (const tag of post.tags ?? []) terms.set(`tags/${tag.slug}`, { loc: `${ORIGIN}/tags/${encodeURIComponent(tag.slug)}` })
+    }
+  })
+  return { posts: [...posts.values()], pages: [{ loc: `${ORIGIN}/` }, ...authors.values(), ...terms.values()] }
+}
+
+/** Shard 1 holds home, authors and terms. The rest hold articles, split at the URL bound. */
+const to_shards = ({ posts, pages }) => {
+  const shards = [pages.slice(0, MAX_SHARD_URLS)]
+  for (let i = 0; i < posts.length; i += SHARD_SIZE) shards.push(posts.slice(i, i + SHARD_SIZE))
+  return shards
 }
 
 const xml = (body, type = 'application/xml') => ({ status: 200, type: `${type}; charset=utf-8`, body, cache: 'public, max-age=300' })
 
 async function sitemap_index() {
-  const urls = await sitemap_urls()
-  const shards = Math.max(1, Math.ceil(urls.length / SHARD_SIZE))
-  const entries = Array.from({ length: shards }, (_, i) => `<sitemap><loc>${ORIGIN}/sitemap-${i + 1}.xml</loc></sitemap>`).join('')
+  const shards = to_shards(await sitemap_groups())
+  const entries = shards.map((_, i) => `<sitemap><loc>${ORIGIN}/sitemaps/${i + 1}.xml</loc></sitemap>`).join('')
   return xml(`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</sitemapindex>`)
 }
 
 async function sitemap_shard(n) {
-  const urls = await sitemap_urls()
-  const slice = urls.slice((n - 1) * SHARD_SIZE, n * SHARD_SIZE)
-  if (n > 1 && slice.length === 0) return { status: 404, type: 'text/plain', body: 'Not found', cache: 'no-store' }
-  const home = n === 1 ? `<url><loc>${ORIGIN}/</loc></url>` : ''
-  const rows = slice.map((u) => `<url><loc>${esc(u.loc)}</loc><lastmod>${esc(u.lastmod)}</lastmod></url>`).join('')
-  return xml(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${home}${rows}</urlset>`)
+  const slice = to_shards(await sitemap_groups())[n - 1]
+  if (!slice) return { status: 404, type: 'text/plain', body: 'Not found', cache: 'no-store' }
+  const rows = slice.map((u) => `<url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${esc(u.lastmod)}</lastmod>` : ''}</url>`).join('')
+  return xml(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${rows}</urlset>`)
 }
 
 async function rss() {
@@ -126,7 +142,7 @@ async function article_page(slug) {
 async function route(pathname) {
   if (pathname === '/rss.xml') return rss()
   if (pathname === '/sitemap.xml') return sitemap_index()
-  const shard = /^\/sitemap-(\d+)\.xml$/.exec(pathname)
+  const shard = /^\/sitemaps\/(\d+)\.xml$/.exec(pathname)
   if (shard) return sitemap_shard(Number(shard[1]))
   if (pathname === '/') return home_page()
   const article = /^\/posts\/([^/]+)$/.exec(pathname)

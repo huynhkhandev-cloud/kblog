@@ -25,6 +25,7 @@ const working_change_schema = z.object({
 }).strict().refine((value) => Object.keys(value).length > 0, { message: 'Supply at least one field to change.' });
 
 export const save_copy_schema = z.object({ working: working_change_schema, version }).strict();
+export const preview_schema = z.object({ markdown: z.string().max(MAX_MARKDOWN_LENGTH) }).strict();
 export const revision_schema = z.object({ version }).strict();
 export const delete_query_schema = z.object({ version: z.coerce.number().int().min(1) }).strict();
 export const own_list_query_schema = page_query_schema.extend({ status: z.enum(['draft', 'published', 'archived', 'hidden']).optional() }).strict();

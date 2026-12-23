@@ -7,10 +7,11 @@ import { CursorCodec } from '../../platform/pagination/cursor.codec.js';
 import type { Page } from '../../platform/pagination/page.domain.js';
 import { build_page, decode_or_400 } from '../../platform/pagination/page.util.js';
 import {
-  copy_schema, delete_query_schema, handle_param_schema, size_param_schema, own_list_query_schema, post_id_schema, public_list_query_schema, revision_schema, save_copy_schema, slug_param_schema,
+  copy_schema, delete_query_schema, preview_schema, handle_param_schema, size_param_schema, own_list_query_schema, post_id_schema, public_list_query_schema, revision_schema, save_copy_schema, slug_param_schema,
   type CopyBody, type OwnListQuery, type PublicListQuery, type RevisionBody, type SaveCopyBody,
 } from '../dto/post.dto.js';
 import { MediaService } from '../../media/services/media.service.js';
+import { render_markdown } from '../render/markdown.renderer.js';
 import { PostsService } from '../services/posts.service.js';
 import { PostViewMapper, type ArticleView, type OwnPostView, type OwnSummaryView, type PostCardView } from '../mappers/post.view.mapper.js';
 
@@ -30,6 +31,13 @@ export class PostsController {
     });
     const page = build_page(rows, query.limit, this.cursors, scope, (row) => ({ t: row.updated_at.toISOString(), i: row._id }));
     return { items: page.items.map((row) => this.views.own_summary(row)), next_cursor: page.next_cursor };
+  }
+
+  @Post('me/preview')
+  @HttpCode(200)
+  @Can(RolePolicy, 'writer')
+  preview(@Body({ schema: preview_schema }) body: { markdown: string }): { html: string } {
+    return { html: render_markdown(body.markdown).html };
   }
 
   @Post('me/posts')

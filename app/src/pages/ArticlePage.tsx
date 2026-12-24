@@ -27,6 +27,7 @@ export function ArticlePage() {
 
   return (
     <div className="article stack">
+      <div className="read-progress" aria-hidden="true" />
       <article className="panel lg lg-strong">
         <div className="row" style={{ gap: 6 }}>
           <Link className="chip" to={`/categories/${post.category.slug}`}>{post.category.name}</Link>

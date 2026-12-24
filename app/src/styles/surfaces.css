@@ -1,0 +1,42 @@
+/* Surfaces: flat paper, thick ink outline, hard offset shadow that presses flat on click. */
+.glass-scope { color: var(--text); overflow-x: clip; }
+
+.lg {
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: 6px 6px 0 var(--shadow);
+}
+.lg-strong { background: var(--surface); }
+/* Selected on the dark theme the ink is light, so the card text must follow the surface, not the ink. */
+.dark .lg { color: var(--text); }
+
+/* A highlighter swipe under a word. The swipe grows in on load. */
+.mark {
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+  color: #16130f;
+}
+.mark::before {
+  content: '';
+  position: absolute;
+  inset: 12% -0.12em 4%;
+  z-index: -1;
+  background: var(--lime);
+  border-radius: 0.18em;
+  transform: rotate(-1.5deg);
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark::before { animation: swipe 700ms var(--ease-out) 450ms both; }
+}
+@keyframes swipe { from { transform: rotate(-1.5deg) scaleX(0); } }
+
+/* Gradient ink for one loud word. */
+.app-ink {
+  background: linear-gradient(100deg, var(--pink), var(--violet) 60%, var(--sun));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}

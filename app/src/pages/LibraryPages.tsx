@@ -1,38 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { PostFeed } from '../components/PostFeed'
 import { ErrorNotice } from '../components/State'
-import { usePaged } from '../hooks/usePaged'
 import { useSession } from '../hooks/useSession'
 import { api, ApiError } from '../lib/api.client'
-import type { Page, PostCard } from '../lib/api.types'
-
-export function SavedPage() {
-  const feed = usePaged((cursor, signal) => api.get<Page<PostCard>>('/me/bookmarks', { cursor }, signal), [])
-  const [error, set_error] = useState<ApiError>()
-  const unsave = async (post: PostCard) => {
-    try {
-      await api.delete(`/me/posts/${post.id}/bookmark`)
-      feed.remove((item) => item.id === post.id)
-    } catch (failure) {
-      set_error(failure instanceof ApiError ? failure : undefined)
-    }
-  }
-  return (
-    <div className="stack">
-      <h1>Saved</h1>
-      {error && <ErrorNotice error={error} />}
-      <PostFeed {...feed} empty="Nothing saved yet. Use Save on an article to keep it here." />
-      {feed.items.length > 0 && (
-        <ul className="table-list" style={{ listStyle: 'none', padding: 0 }}>
-          {feed.items.map((post) => (
-            <li key={post.id} className="table-row"><span className="grow">{post.title}</span><button type="button" className="btn btn-ghost btn-small" onClick={() => void unsave(post)}>Remove</button></li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
 
 export function AccountPage() {
   const { profile, refresh } = useSession()

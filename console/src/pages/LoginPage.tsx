@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { LangSwitch } from '../components/LangSwitch'
+import { ThemeSwitch } from '../components/ThemeSwitch'
 import { Icon, type IconName } from '../components/Icon'
 import { Wallpaper } from '../components/Wallpaper'
 import { useSession } from '../hooks/useSession'
-import { useTheme } from '../hooks/useTheme'
 import { ApiError } from '../lib/api.client'
 import '../styles/login.css'
 import { useI18n } from '../hooks/useI18n'
@@ -25,7 +25,6 @@ export function LoginPage() {
   const [error, set_error] = useState<string>()
   const [shown, set_shown] = useState(false)
   const [caps, set_caps] = useState(false)
-  const { theme, toggle } = useTheme()
 
   if (profile) return <Navigate to={next} replace />
   const submit = async (event: FormEvent) => {
@@ -40,7 +39,7 @@ export function LoginPage() {
       <Wallpaper />
       <header className="login-top">
         <Link className="lg lg-strong login-back" to="/"><Icon name="arrow" size={18} />{t('Home')}</Link>
-        <button type="button" className="lg lg-strong login-theme" onClick={toggle} aria-label={t(theme === 'dark' ? 'Use light theme' : 'Use dark theme')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
+        <ThemeSwitch />
         <LangSwitch />
       </header>
       <main className="login-card lg lg-strong">

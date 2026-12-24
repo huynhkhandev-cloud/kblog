@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { LangSwitch } from '../components/LangSwitch'
+import { ThemeSwitch } from '../components/ThemeSwitch'
 import { Icon, type IconName } from '../components/Icon'
 import { Wallpaper } from '../components/Wallpaper'
 import { is_staff, useSession } from '../hooks/useSession'
-import { useTheme } from '../hooks/useTheme'
 import '../styles/landing.css'
 import { useI18n } from '../hooks/useI18n'
 
@@ -28,7 +28,6 @@ const STEPS = [
 export function LandingPage() {
   const { t } = useI18n()
   const { profile } = useSession()
-  const { theme, toggle } = useTheme()
   const staff = is_staff(profile)
   const enter = (
     <Link className="btn btn-primary landing-cta" to={staff ? '/dashboard' : '/login'}>{staff ? t('Open dashboard') : t('Sign in')}<Icon name="arrow" size={18} /></Link>
@@ -43,7 +42,7 @@ export function LandingPage() {
           <a href="#features">{t('Features')}</a>
           <a href="#how">{t('How it works')}</a>
         </nav>
-        <button type="button" className="round" onClick={toggle} aria-label={t(theme === 'dark' ? 'Use light theme' : 'Use dark theme')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
+        <ThemeSwitch />
         <LangSwitch />
         {enter}
       </header>

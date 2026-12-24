@@ -1,5 +1,6 @@
 @import './tokens.css';
 @import './glass.css';
+@import './shell.css';
 
 *,
 *::before,
@@ -128,37 +129,3 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(4px);
 /* Same as the reader app: no visible scrollbars, scrolling unchanged. */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }
-
-/* App shell: the window never moves; only the content pane scrolls, so the bar and drawer stay put. */
-html, body { overscroll-behavior: none; }
-.app { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px auto minmax(0, 1fr); }
-.appbar, .drawer { z-index: 2; background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(24px) saturate(180%); }
-.appbar { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); }
-.brand { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.04em; white-space: nowrap; text-decoration: none; }
-.brand b { color: var(--accent); }
-.appbar-title { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
-.icon-btn { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.icon-btn:hover { background: var(--accent-soft); }
-.account { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
-.account-face { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--cta, #d63a00); color: #fff; font-weight: 800; }
-.account-name { display: grid; line-height: 1.2; font-weight: 800; font-size: 0.85rem; white-space: nowrap; }
-.account-name small { color: var(--text-muted); font-weight: 600; }
-.lang { display: flex; flex: none; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
-.lang button { min-width: 36px; min-height: 30px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 800; font-size: 0.75rem; cursor: pointer; }
-.lang button[aria-pressed='true'] { background: var(--cta, #d63a00); color: #fff; }
-.drawer { display: flex; gap: 4px; overflow: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.drawer a { display: flex; flex: none; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
-.drawer a:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
-.drawer a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-strong); font-weight: 800; }
-.drawer p { display: none; }
-.app-main { position: relative; z-index: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
-.app-main > div { max-width: 1600px; margin: 0 auto; }
-@media (min-width: 1000px) {
-  .app { grid-template-columns: 256px minmax(0, 1fr); grid-template-rows: 64px minmax(0, 1fr); }
-  .appbar { grid-column: 1 / -1; }
-  .appbar .brand { width: 236px; }
-  .drawer { flex-direction: column; border-right: 1px solid var(--line); border-bottom: 0; }
-  .drawer p { display: block; margin: 8px 0 0; padding: 16px 16px 6px; border-top: 1px solid var(--line); color: var(--text-muted); font-size: 0.8rem; font-weight: 700; }
-  .app-main { padding: 24px; }
-}
-@media (max-width: 760px) { .account, .appbar-title { display: none; } .appbar .brand { margin-right: auto; } }

@@ -1,10 +1,11 @@
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cap, useI18n } from '../hooks/useI18n'
 import { is_staff, useSession } from '../hooks/useSession'
-import { useTheme } from '../hooks/useTheme'
 import { Icon, type IconName } from './Icon'
+import { JumpSearch } from './JumpSearch'
 import { LangSwitch } from './LangSwitch'
+import { ThemeSwitch } from './ThemeSwitch'
 import { Skeletons } from './State'
 import { Wallpaper } from './Wallpaper'
 
@@ -16,8 +17,9 @@ const ADMIN: typeof MAIN = [
 ]
 export function Shell() {
   const { profile, loading, sign_out } = useSession()
-  const { theme, toggle } = useTheme()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const [menu, set_menu] = useState(false)
+  const popover = useRef<HTMLDivElement>(null)
   const location = useLocation()
   const main = useRef<HTMLElement>(null)
   // The page itself never scrolls, so a new route has to reset the pane that does.
@@ -35,27 +37,42 @@ export function Shell() {
     )
   }
   const admin = profile.role === 'admin'
-  const current = [...MAIN, ...ADMIN].find(([to]) => location.pathname.startsWith(to))
-  const link = ([to, icon, label]: (typeof MAIN)[number]) => <NavLink key={to} to={to}><Icon name={icon} />{t(label)}</NavLink>
+  const pages = admin ? [...MAIN, ...ADMIN] : MAIN
+  const current = pages.find(([to]) => location.pathname.startsWith(to))
+  const link = ([to, icon, label]: (typeof MAIN)[number]) => <NavLink key={to} to={to} onClick={() => set_menu(false)}><Icon name={icon} />{t(label)}</NavLink>
+  const initial = profile.display_name.charAt(0).toUpperCase()
   return (
     <div className="glass-scope app">
       <Wallpaper />
       <a className="sr-only skip-link" href="#main">{t('Skip to content')}</a>
-      <header className="appbar">
+      <nav className="side app-glass" data-open={menu ? '' : undefined} aria-label={t('Console navigation')}>
         <Link className="brand" to="/">kbog <b>console</b></Link>
-        <p className="appbar-title">{current && t(current[2])}</p>
-        <LangSwitch />
-        <button type="button" className="icon-btn" onClick={toggle} aria-label={t(theme === 'dark' ? 'Use light theme' : 'Use dark theme')} title={t(theme === 'dark' ? 'Use light theme' : 'Use dark theme')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
-        <div className="account">
-          <span className="account-face" aria-hidden="true">{profile.display_name.charAt(0).toUpperCase()}</span>
-          <span className="account-name">{profile.display_name}<small>{cap(t(profile.role))}</small></span>
-        </div>
-        <button type="button" className="icon-btn" onClick={() => void sign_out()} aria-label={t('Sign out')} title={t('Sign out')}><Icon name="logout" /></button>
-      </header>
-      <nav className="drawer" aria-label={t('Console navigation')}>
         {MAIN.map(link)}
         {admin && <><p>{t('Administration')}</p>{ADMIN.map(link)}</>}
       </nav>
+      {menu && <button type="button" className="side-scrim" aria-label={t('Close menu')} onClick={() => set_menu(false)} />}
+      <header className="appbar app-glass">
+        <button type="button" className="round-btn menu-btn" aria-label={t('Open menu')} aria-expanded={menu} onClick={() => set_menu(true)}><Icon name="menu" /></button>
+        <div className="appbar-page">
+          <span className="appbar-tile" aria-hidden="true"><Icon name={current?.[1] ?? 'home'} /></span>
+          <p><strong>{current && t(current[2])}</strong><small>{new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</small></p>
+        </div>
+        <JumpSearch pages={pages} />
+        <LangSwitch />
+        <ThemeSwitch />
+        <span className="appbar-rule" aria-hidden="true" />
+        <button type="button" className="account-btn" popoverTarget="account-menu" aria-label={profile.display_name}>
+          <span className="account-face" aria-hidden="true">{initial}</span>
+          <span>{profile.display_name}</span>
+          <Icon name="arrow" size={14} />
+        </button>
+        <div id="account-menu" ref={popover} popover="auto" className="account-menu">
+          <p>{profile.display_name}<small>{cap(t(profile.role))}</small></p>
+          {admin && <Link to="/settings" onClick={() => popover.current?.hidePopover()}><Icon name="gear" size={17} />{t('Settings')}</Link>}
+          <Link to="/"><Icon name="home" size={17} />{t('Home')}</Link>
+          <button type="button" onClick={() => void sign_out()}><Icon name="logout" size={17} />{t('Sign out')}</button>
+        </div>
+      </header>
       <main id="main" ref={main} tabIndex={-1} className="app-main"><div><Outlet /></div></main>
     </div>
   )

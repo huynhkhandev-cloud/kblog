@@ -26,6 +26,7 @@ const PATHS = {
   send: <path d="M4 12 20 4l-6 16-3-7z" />,
   minus: <path d="M5 12h14" />,
   refresh: <><path d="M20 11a8 8 0 1 0-2.3 6.3" /><path d="M20 4v7h-7" /></>,
+  calendar: <><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M4 10h16M8 3v4M16 3v4" /></>,
 } as const
 
 export type IconName = keyof typeof PATHS

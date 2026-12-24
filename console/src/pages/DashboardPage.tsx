@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { DateField } from '../components/DateField'
 import { Icon, type IconName } from '../components/Icon'
 import { ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
@@ -47,10 +48,10 @@ export function DashboardPage() {
         <div className="ranges lg-track" role="group" aria-label={t('Range')}>
           {PRESETS.map((n) => <button key={n} type="button" className={preset === n ? 'lg-thumb' : undefined} aria-pressed={preset === n} onClick={() => { set_from(days_ago(n - 1)); set_to(today) }}>{t('{n} days', { n })}</button>)}
         </div>
-        <form className="dates" onSubmit={(event) => event.preventDefault()}>
-          <label>{t('From')}<input type="date" value={from} max={to} min={days_ago(90)} onChange={(event) => event.target.value && set_from(event.target.value)} /></label>
-          <label>{t('To (UTC)')}<input type="date" value={to} min={from} max={today} onChange={(event) => event.target.value && set_to(event.target.value)} /></label>
-        </form>
+        <div className="dates">
+          <DateField label={t('From')} value={from} min={days_ago(90)} max={to} onChange={set_from} />
+          <DateField label={t('To (UTC)')} value={to} min={from} max={today} onChange={set_to} />
+        </div>
       </header>
 
       {data.error && <ErrorNotice error={data.error} retry={data.reload} />}

@@ -1,0 +1,32 @@
+/* A date pill and its calendar in the Ktask language. */
+.datefield { position: relative; }
+:where(.datefield) button { font: inherit; color: inherit; cursor: pointer; }
+.datefield button:disabled { cursor: default; opacity: 0.28; }
+.datefield button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.datefield-pill { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 10px 22px -18px rgb(30 41 82 / 0.6); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.datefield-pill:hover { transform: translateY(-1px); }
+.datefield-pill:active { transform: scale(0.97); }
+.datefield-pill[aria-expanded='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+.datefield-pill span { color: var(--text-muted); font-size: 0.75rem; font-weight: 700; }
+.datefield-pill strong { font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.datefield-pill .icon { color: var(--accent); }
+
+/* Solid rather than frosted: it floats over the chart, and figures behind would fight the dates. */
+.calendar { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: 300px; padding: 12px; border-radius: 24px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 30px 60px -24px rgb(30 41 82 / 0.5); }
+.calendar[data-end] { right: 0; left: auto; }
+.calendar header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.calendar header strong { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.02em; text-transform: capitalize; }
+.calendar header button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.calendar header button:first-child .icon { rotate: 180deg; }
+.weekdays, .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.weekdays span { padding: 4px 0; color: var(--text-muted); font-size: 0.68rem; font-weight: 800; }
+.month button { height: 36px; padding: 0; border: 0; border-radius: 999px; background: none; font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.month button[data-outside] { color: var(--text-muted); font-weight: 500; }
+.month button:not(:disabled):hover { background: var(--accent-soft); color: var(--accent); }
+.month button[aria-current='date'] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.month button[aria-pressed='true'], .month button[aria-pressed='true']:hover { background: var(--cta); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 16px -8px #d63a00; color: #fff; }
+.calendar footer { display: flex; justify-content: flex-end; margin-top: 8px; }
+.calendar footer button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 0.8rem; font-weight: 800; }
+@media (prefers-reduced-motion: no-preference) { .calendar { animation: calendar-in 0.3s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: top; } }
+@media (prefers-reduced-motion: reduce) { .datefield-pill { transition: none; } }
+@keyframes calendar-in { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }

@@ -51,3 +51,5 @@ html:has(.landing) { scroll-behavior: smooth; }
 .landing-hero h1 span:last-child { padding-bottom: 0.14em; margin-bottom: -0.14em; }
 .landing-cta { white-space: nowrap; }
 @media (max-width: 480px) { .landing-bar .landing-cta { display: none; } }
+.landing-bar .brand { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.04em; white-space: nowrap; }
+.landing-bar .brand b { color: var(--accent); }

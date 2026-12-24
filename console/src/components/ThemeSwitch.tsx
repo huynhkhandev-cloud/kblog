@@ -9,6 +9,8 @@ export function ThemeSwitch() {
   const dark = theme === 'dark'
   return (
     <button type="button" role="switch" aria-checked={dark} aria-label={t('Use dark theme')} className="sky" onClick={toggle}>
+      {/* Three stars at night, one cloud by day, drawn behind the knob. */}
+      {dark ? <><i className="star" /><i className="star" /><i className="star" /></> : <i className="cloud" />}
       <span><Icon name={dark ? 'moon' : 'sun'} size={16} /></span>
     </button>
   )

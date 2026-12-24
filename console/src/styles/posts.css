@@ -66,3 +66,5 @@
 /* Narrow screens: the decision and Kati come before the text they are about. */
 @media (max-width: 1000px) { .post { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .post-head, .post-rail, .post-body { grid-column: 1; grid-row: auto; } .post-rail { position: static; } }
 @media (prefers-reduced-motion: reduce) { .decide button { transition: none; } }
+.states { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.states button { flex: none; }

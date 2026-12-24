@@ -7,7 +7,7 @@ import { RequestId } from '../../platform/request/request.id.middleware.js';
 import { RolePolicy } from '../../identity/policies/role.policy.js';
 import type { Delegation } from '../repositories/ai.delegation.repository.js';
 import { AiDelegateService } from '../services/ai.delegate.service.js';
-import { AiSafetyService, type ActivitySafety, type CommentSafety, type PostSafety, type ReportSafety } from '../services/ai.safety.service.js';
+import { AiSafetyService, type ActivitySafety, type CommentSafety, type PostSafety, type ReportSafety, type AccountSafety } from '../services/ai.safety.service.js';
 
 const MAX_DAYS = 91;
 const language_schema = z.enum(['en', 'vi']).default('vi').transform((lang) => (lang === 'en' ? 'English' : 'Vietnamese'));
@@ -42,6 +42,12 @@ export class AiSafetyController {
   async reports(@Query({ schema: posts_query }) query: z.infer<typeof posts_query>): Promise<ReportSafety & { delegated: boolean }> {
     const [review, delegation] = await Promise.all([this.safety.reports(query.lang), this.delegate.read()]);
     return { ...review, delegated: delegation.enabled };
+  }
+
+  @Get('users')
+  @Can(RolePolicy, 'staff')
+  accounts(@Query({ schema: posts_query }) query: z.infer<typeof posts_query>): Promise<AccountSafety> {
+    return this.safety.accounts(query.lang);
   }
 
   /** Letting the AI act on its own is an admin's decision. */

@@ -148,3 +148,15 @@ Answer as JSON only: {"verdicts": [{"n": 1, "verdict": "valid" | "invalid" | "un
 ${items.map((item, index) => wrap(`report ${index + 1}`, `Claimed: ${item.claimed}\nReporter note: ${item.note}\nReported content: ${item.content}`)).join('\n')}` },
   ];
 }
+
+export function account_safety_prompt(accounts: readonly { facts: string; writing: string }[], language: string): ChatMessage[] {
+  return [
+    { role: 'system', content: SAFETY_VOICE },
+    { role: 'user', content: `For each account below you see counts from moderation and samples of what it wrote. Say whether staff should be concerned: spam, scams, abuse, exposed personal data, unsafe or unlawful content, or a repeated pattern of hidden items.
+"level" is "safe", "watch" or "risk". "suggest" is "suspend" only when the samples clearly show serious or repeated violations; reports alone prove nothing.
+Write each "reason" (at most 160 characters) in ${language}.
+Answer as JSON only: {"verdicts": [{"n": 1, "level": "safe" | "watch" | "risk", "suggest": "none" | "watch" | "suspend", "reason": "..."}]}
+
+${accounts.map((account, index) => wrap(`account ${index + 1}`, `Counts: ${account.facts}\nSamples: ${account.writing}`)).join('\n')}` },
+  ];
+}

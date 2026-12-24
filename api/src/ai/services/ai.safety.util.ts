@@ -45,3 +45,26 @@ export function parse_judgements(raw: string, offered: number): Judgement[] {
   }
   return [...found.values()];
 }
+
+export interface AccountJudgement {
+  readonly n: number;
+  readonly level: 'safe' | 'watch' | 'risk';
+  readonly suggest: 'none' | 'watch' | 'suspend';
+  readonly reason: string;
+}
+
+/** Anything unexpected falls to "watch": never silently safe, never a suspension. */
+export function parse_account_judgements(raw: string, offered: number): AccountJudgement[] {
+  const data = JSON.parse(/\{[\s\S]*\}/.exec(raw)?.[0] ?? '') as { verdicts?: unknown };
+  const found = new Map<number, AccountJudgement>();
+  for (const item of Array.isArray(data.verdicts) ? (data.verdicts as Record<string, unknown>[]) : []) {
+    const n = item?.['n'];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > offered) continue;
+    const level = item['level'] === 'safe' || item['level'] === 'risk' ? item['level'] : 'watch';
+    found.set(n, {
+      n, level, suggest: item['suggest'] === 'suspend' && level === 'risk' ? 'suspend' : level === 'safe' ? 'none' : 'watch',
+      reason: typeof item['reason'] === 'string' ? clean_text(item['reason'], 180) : '',
+    });
+  }
+  return [...found.values()];
+}

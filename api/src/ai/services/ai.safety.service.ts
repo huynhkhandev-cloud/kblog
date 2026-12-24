@@ -6,8 +6,8 @@ import type { Post } from '../../posts/domain/post.domain.js';
 import { AiClient, type ChatMessage } from '../client/ai.client.js';
 import { AI_CONFIG } from '../config/ai.config.tokens.js';
 import type { AiConfig } from '../config/ai.config.js';
-import { activity_safety_prompt, comment_safety_prompt, post_safety_prompt, report_safety_prompt } from './ai.persona.js';
-import { parse_judgements, parse_review, type Judgement, type Verdict } from './ai.safety.util.js';
+import { account_safety_prompt, activity_safety_prompt, comment_safety_prompt, post_safety_prompt, report_safety_prompt } from './ai.persona.js';
+import { parse_account_judgements, type AccountJudgement, parse_judgements, parse_review, type Judgement, type Verdict } from './ai.safety.util.js';
 import { clean_text } from './ai.text.util.js';
 
 const POSTS_REVIEWED = 20;
@@ -16,6 +16,10 @@ const EXCERPT_CHARS = 1_200;
 const SINGLE_CHARS = 8_000;
 const COMMENTS_REVIEWED = 20;
 const REPORTS_REVIEWED = 10;
+const ACCOUNTS_REVIEWED = 10;
+const ACTIVITY_SAMPLE = 50;
+const SAMPLES = 5;
+const SAMPLE_CHARS = 300;
 const REPORTED_CHARS = 3_000;
 /** Comments already hidden from this person before suspension is worth suggesting for a minor breach. */
 const REPEAT_AFTER = 2;
@@ -70,6 +74,20 @@ export interface ReportReview {
   readonly target: ReportedItem | null;
 }
 export interface ReportSafety { readonly name: string; readonly reviews: readonly ReportReview[] }
+
+export interface AccountReview {
+  readonly id: string;
+  readonly name: string;
+  readonly handle: string;
+  readonly level: AccountJudgement['level'];
+  readonly suggest: AccountJudgement['suggest'];
+  readonly reason: string;
+  readonly posts: number;
+  readonly comments: number;
+  readonly hidden: number;
+  readonly reports: number;
+}
+export interface AccountSafety { readonly name: string; readonly judged: boolean; readonly accounts: readonly AccountReview[] }
 
 const level_of = (items: readonly { level: 'high' | 'watch' }[]): Level => (items.some((item) => item.level === 'high') ? 'risk' : items.length > 0 ? 'watch' : 'safe');
 
@@ -165,6 +183,60 @@ export class AiSafetyService {
       reviews: open.map((report, index) => {
         const judgement = by_report.get(report._id);
         return { id: report._id, verdict: judgement?.verdict ?? null, confidence: judgement?.confidence ?? 'low', reason: judgement?.reason ?? '', target: targets[index] ?? null };
+      }),
+    };
+  }
+
+  /** Looks at whoever wrote recently or was reported, and says which accounts staff should look at. Staff and the AI are left out. */
+  async accounts(language: string): Promise<AccountSafety> {
+    const [published, taken_down, visible, pending, hidden, open] = await Promise.all([
+      this.moderation.list_posts({ status: 'published', limit: ACTIVITY_SAMPLE }),
+      this.moderation.list_posts({ status: 'hidden', limit: ACTIVITY_SAMPLE }),
+      this.moderation.list_comments({ status: 'visible', limit: ACTIVITY_SAMPLE }),
+      this.moderation.list_comments({ status: 'pending', limit: ACTIVITY_SAMPLE }),
+      this.moderation.list_comments({ status: 'hidden', limit: ACTIVITY_SAMPLE }),
+      this.moderation.list_reports({ status: 'open', limit: ACTIVITY_SAMPLE }),
+    ]);
+    const seen = new Map<string, { posts: number; comments: number; hidden: number; reports: number; samples: string[] }>();
+    const of = (id: string) => seen.get(id) ?? seen.set(id, { posts: 0, comments: 0, hidden: 0, reports: 0, samples: [] }).get(id)!;
+    const owners = new Map<string, string>();
+    for (const post of [...taken_down, ...published]) {
+      if (!post.live) continue;
+      const entry = of(post.author_id);
+      const down = post.status === 'hidden';
+      entry.posts += 1;
+      if (down) entry.hidden += 1;
+      entry.samples.push(`${down ? '[hidden] ' : ''}${post.live.title}. ${post.live.plain_text}`.slice(0, SAMPLE_CHARS));
+      owners.set(post._id, post.author_id);
+    }
+    for (const comment of [...hidden, ...pending, ...visible]) {
+      const entry = of(comment.author_id);
+      const down = comment.status === 'hidden';
+      entry.comments += 1;
+      if (down) entry.hidden += 1;
+      if (comment.body) entry.samples.push(`${down ? '[hidden] ' : ''}${comment.body}`.slice(0, SAMPLE_CHARS));
+      owners.set(comment._id, comment.author_id);
+    }
+    for (const report of open) {
+      const owner = owners.get(report.target_id);
+      if (owner) of(owner).reports += 1;
+    }
+
+    const ranked = [...seen.entries()].sort(([, a], [, b]) => b.hidden + b.reports - (a.hidden + a.reports));
+    const people = (await Promise.all(ranked.slice(0, ACCOUNTS_REVIEWED * 2).map(async ([id, facts]) => ({ user: await this.users.find_by_id(id), facts }))))
+      .filter((entry) => entry.user && !entry.user.is_ai && entry.user.role !== 'admin' && entry.user.role !== 'editor' && entry.user.status === 'active')
+      .slice(0, ACCOUNTS_REVIEWED);
+    const offered = people.map(({ facts }) => ({ facts: `${facts.posts} posts, ${facts.comments} comments, ${facts.hidden} hidden by moderators, ${facts.reports} open reports`, writing: facts.samples.slice(0, SAMPLES).join(' | ') }));
+    const judged = offered.length > 0
+      ? await this.ask(`accounts:${language}:${people.map(({ user }) => user!._id).join(',')}:${offered.map((item) => item.facts).join(';')}`, account_safety_prompt(offered, language), (raw) => parse_account_judgements(raw, offered.length))
+      : [];
+    return {
+      name: this.config.bot_name,
+      judged: judged !== null,
+      accounts: (judged ?? []).map((judgement) => {
+        const { user, facts } = people[judgement.n - 1]!;
+        const { samples: _, ...counts } = facts;
+        return { id: user!._id, name: user!.display_name, handle: user!.handle, level: judgement.level, suggest: judgement.suggest, reason: judgement.reason, ...counts };
       }),
     };
   }

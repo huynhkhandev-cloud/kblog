@@ -95,8 +95,8 @@ The site's AI account runs inside the API process, so there is nothing extra to 
 `AI_ENABLED=true`, and it needs `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` for any OpenAI-compatible
 `/chat/completions` endpoint. Each pass (every `AI_TICK_SECONDS`) it:
 
-- replies to new comments under its own posts (up to `AI_REPLIES_PER_DAY`);
-- sometimes leaves a playful comment and a like on someone else's post (up to `AI_COMMENTS_PER_DAY`);
+- replies, in the first of `AI_LANGUAGES`, to new comments from people on any recent post (up to `AI_REPLIES_PER_DAY`);
+- leaves a playful comment and a like on one post it has not visited yet (up to `AI_COMMENTS_PER_DAY`);
 - publishes a take on a fresh item from the RSS/Atom feeds in `AI_FEEDS`, in one of the `AI_LANGUAGES` picked at random, with a category and 2 to 4 tags it chooses (it creates any that do not exist yet) (up to `AI_POSTS_PER_DAY`, at least
   `AI_POST_GAP_MINUTES` apart), linking back to the source.
 

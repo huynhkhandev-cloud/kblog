@@ -21,7 +21,6 @@ import { clean_text, parse_draft } from './ai.text.util.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REPLY_WINDOW_MS = 48 * 60 * 60 * 1000;
-const ROAM_CHANCE = 0.5;
 const COMMENT_MAX = 400;
 const CANDIDATE_POSTS = 20;
 
@@ -63,6 +62,11 @@ export class AiActivityService {
     }
   }
 
+  /** Comments and replies use the first configured language; only news posts rotate through the list. */
+  private get language(): string {
+    return this.config.languages[0] ?? 'Vietnamese';
+  }
+
   private async used_today(kind: 'post' | 'comment' | 'reply'): Promise<number> {
     return this.actions.count_since(kind, new Date(Date.now() - DAY_MS));
   }
@@ -82,17 +86,20 @@ export class AiActivityService {
   private async reply_to_comments(bot: User): Promise<void> {
     let left = this.config.replies_per_day - (await this.used_today('reply'));
     if (left <= 0) return;
-    const own = await this.posts_repo.find_own({ author_id: bot._id, status: 'published', limit: 10 });
+    // Every recent post, not only the bot's own: people expect an answer wherever they comment.
+    const recent = await this.posts_repo.find_public({ limit: CANDIDATE_POSTS });
     const since = Date.now() - REPLY_WINDOW_MS;
-    for (const post of own) {
+    for (const post of recent) {
       const found = await this.comments_repo.find_visible({ post_id: post._id, limit: 20 });
       for (const comment of found) {
         if (left <= 0) return;
         if (comment.author_id === bot._id || !comment.body || comment.created_at.getTime() < since) continue;
         const body = comment.body;
         const speaker = await this.users.find_by_id(comment.author_id);
+        // Never answer another AI, or two bots would talk to each other for ever.
+        if (speaker?.is_ai) continue;
         const done = await this.claimed('reply', comment._id, async () => {
-          const answer = clean_text(await this.client.chat(reply_prompt({ post_title: post.live?.title ?? '', comment: body.slice(0, 1000) })), COMMENT_MAX);
+          const answer = clean_text(await this.client.chat(reply_prompt({ post_title: post.live?.title ?? '', comment: body.slice(0, 1000) }, this.language)), COMMENT_MAX);
           await this.comments.add(bot._id, post._id, speaker ? `@${speaker.handle} ${answer}` : answer);
         });
         if (done) left -= 1;
@@ -101,13 +108,13 @@ export class AiActivityService {
   }
 
   private async roam(bot: User): Promise<void> {
-    if ((await this.used_today('comment')) >= this.config.comments_per_day || Math.random() > ROAM_CHANCE) return;
+    if ((await this.used_today('comment')) >= this.config.comments_per_day) return;
     const recent = await this.posts_repo.find_public({ limit: CANDIDATE_POSTS });
     for (const post of pick_random(recent)) {
       if (post.author_id === bot._id || !post.live) continue;
       const live = post.live;
       const done = await this.claimed('comment', post._id, async () => {
-        const text = clean_text(await this.client.chat(tease_prompt({ title: live.title, excerpt: live.excerpt ?? live.plain_text.slice(0, 600) })), COMMENT_MAX);
+        const text = clean_text(await this.client.chat(tease_prompt({ title: live.title, excerpt: live.excerpt ?? live.plain_text.slice(0, 600) }, this.language)), COMMENT_MAX);
         await this.comments.add(bot._id, post._id, text);
       });
       if (!done) continue;

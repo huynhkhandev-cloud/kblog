@@ -1,0 +1,13 @@
+/* A person's page: a card with their face and numbers, then what they wrote or shared. */
+.shell-body > .shell-main .person { width: min(1120px, 100%); margin: 0 auto; }
+.person-card { overflow: hidden; border-radius: 32px; }
+.person-cover { height: 120px; background: linear-gradient(115deg, rgb(147 197 253 / 0.75), rgb(153 246 228 / 0.55) 45%, rgb(255 138 61 / 0.6)); }
+.person-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px; padding: 0 24px; }
+.person-face { position: relative; display: grid; place-items: center; width: 112px; height: 112px; margin-top: -52px; border: 5px solid var(--surface); border-radius: 50%; background: var(--cta, #d63a00); color: #fff; font-size: 2.6rem; font-weight: 800; }
+.person-name { flex: 1; min-width: 200px; }
+.person-name h1 { margin: 0; font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem); letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.person-name p { margin: 0; color: var(--text-muted); }
+.person-numbers { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 18px 24px 0; padding: 16px 0 20px; border-top: 1px solid var(--line); }
+.person-numbers dd { margin: 0; font-size: 1.4rem; font-weight: 800; }
+.person-numbers dt { color: var(--text-muted); font-size: 0.8rem; }
+.profile-note { margin: 0 0 8px; padding-left: 12px; border-left: 3px solid var(--accent); font-weight: 600; white-space: pre-wrap; }

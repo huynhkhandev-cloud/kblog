@@ -6,7 +6,7 @@
 .shell-body > .shell-main { width: min(1120px, 100%); }
 /* The feed and the writing studio use more of the window than a page of text does. */
 .shell-body > .shell-main:has(.feed-layout) { width: 100%; }
-.shell-body > .shell-main:has(.studio), .shell-body > .shell-main:has(.my-posts) { width: min(1420px, 100%); }
+.shell-body > .shell-main:has(.studio), .shell-body > .shell-main:has(.my-posts), .shell-body > .shell-main:has(.following) { width: min(1420px, 100%); }
 .sidebar { display: none; }
 @media (min-width: 1000px) {
   .shell-body[data-side] { grid-template-columns: 240px minmax(0, 1fr); gap: 24px; }

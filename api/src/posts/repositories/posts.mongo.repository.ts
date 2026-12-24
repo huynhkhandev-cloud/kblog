@@ -59,6 +59,17 @@ export class PostsMongoRepository extends PostsRepository {
     return (await this.model.find(query).sort({ published_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Post[];
   }
 
+  async feed_dates(filter: { readonly author_ids: readonly string[]; readonly tag_ids: readonly string[]; readonly since: Date }): Promise<readonly Date[]> {
+    const follows = [{ author_id: { $in: [...filter.author_ids] } }, { 'live.tag_ids': { $in: [...filter.tag_ids] } }];
+    const query: Record<string, unknown> = { status: 'published', published_at: { $gte: filter.since }, $or: follows };
+    const rows = (await this.model.find(query, { published_at: 1 }).limit(1000).lean()) as Pick<Post, 'published_at'>[];
+    return rows.flatMap((row) => row.published_at ?? []);
+  }
+
+  async published_author_ids(): Promise<readonly string[]> {
+    return (await this.model.distinct('author_id', { status: 'published' })) as string[];
+  }
+
   async find_published_by_ids(ids: readonly string[]): Promise<readonly Post[]> {
     const rows = (await this.model.find({ _id: { $in: [...ids] }, status: 'published', live: { $exists: true } }).lean()) as Post[];
     const by_id = new Map(rows.map((row) => [row._id, row]));

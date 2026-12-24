@@ -7,11 +7,12 @@ import { FollowsController } from './controllers/follows.controller.js';
 import { FollowsMongoRepository, FOLLOWS_MODEL } from './repositories/follows.mongo.repository.js';
 import { FollowsRepository } from './repositories/follows.repository.js';
 import { follow_schema } from './schemas/follow.schema.js';
+import { FollowingOverviewService } from './services/following.overview.service.js';
 import { FollowsService } from './services/follows.service.js';
 
 @Module({
   imports: [IdentityModule, PostsModule, TaxonomyModule, MongooseModule.forFeature([{ name: FOLLOWS_MODEL, schema: follow_schema }])],
   controllers: [FollowsController],
-  providers: [{ provide: FollowsRepository, useClass: FollowsMongoRepository }, FollowsService],
+  providers: [{ provide: FollowsRepository, useClass: FollowsMongoRepository }, FollowsService, FollowingOverviewService],
 })
 export class FollowsModule {}

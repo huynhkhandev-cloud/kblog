@@ -20,7 +20,7 @@ export function Sidebar({ profile }: { profile: Profile }) {
     { to: '/saved', icon: 'bookmark', label: 'nav.saved' },
     { to: `/people/${profile.handle}`, icon: 'user', label: 'menu.my_page' },
   ]
-  const item = ({ to, icon, label }: Item) => <NavLink key={to} to={to} end><Icon name={icon} size={21} /><span>{t(label)}</span></NavLink>
+  const item = ({ to, icon, label }: Item) => <NavLink key={to} to={to} end={to === '/' || to === '/studio'}><Icon name={icon} size={21} /><span>{t(label)}</span></NavLink>
 
   return (
     <aside className="sidebar lg lg-strong">

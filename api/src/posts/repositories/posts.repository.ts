@@ -40,6 +40,9 @@ export interface FeedFilter {
 export abstract class PostsRepository {
   /** Published posts by any followed author or carrying any followed tag, once each. */
   abstract find_feed(filter: FeedFilter): Promise<readonly Post[]>;
+  /** When followed writing was published since a date, for counting what is new. */
+  abstract feed_dates(filter: { readonly author_ids: readonly string[]; readonly tag_ids: readonly string[]; readonly since: Date }): Promise<readonly Date[]>;
+  abstract published_author_ids(): Promise<readonly string[]>;
   /** Published posts among `ids`, in the order given. */
   abstract find_published_by_ids(ids: readonly string[]): Promise<readonly Post[]>;
   abstract find_staff(filter: StaffPostFilter): Promise<readonly Post[]>;

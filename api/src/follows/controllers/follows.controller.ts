@@ -10,6 +10,7 @@ import { build_page, decode_or_400 } from '../../platform/pagination/page.util.j
 import { PostsRepository } from '../../posts/repositories/posts.repository.js';
 import { PostViewMapper, type PostCardView } from '../../posts/mappers/post.view.mapper.js';
 import { FOLLOW_KINDS } from '../domain/follow.domain.js';
+import { FollowingOverviewService, type FollowingOverview } from '../services/following.overview.service.js';
 import { FollowsService } from '../services/follows.service.js';
 
 const target_params = z.object({ kind: z.enum(FOLLOW_KINDS), target_id: z.string().min(1).max(64) });
@@ -27,7 +28,7 @@ export interface FollowView {
 export class FollowsController {
   constructor(
     private readonly follows: FollowsService, private readonly posts: PostsRepository,
-    private readonly views: PostViewMapper, private readonly cursors: CursorCodec,
+    private readonly views: PostViewMapper, private readonly cursors: CursorCodec, private readonly overviews: FollowingOverviewService,
   ) {}
 
   @Get('follows')
@@ -41,6 +42,12 @@ export class FollowsController {
       items: rows.map(({ follow, label }) => ({ kind: follow.kind, target_id: follow.target_id, label, created_at: follow.created_at.toISOString() })),
       next_cursor: has_more && last ? this.cursors.encode({ t: last.created_at.toISOString(), i: last._id }, scope) : null,
     };
+  }
+
+  @Get('following')
+  @Can(RolePolicy, 'member')
+  get_overview(@CurrentUser() me: User): Promise<FollowingOverview> {
+    return this.overviews.overview(me._id);
   }
 
   @Get('follows/:kind/:target_id')

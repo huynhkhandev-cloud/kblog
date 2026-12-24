@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { PostFeed } from '../components/PostFeed'
-import { Empty, ErrorNotice, Skeletons } from '../components/State'
+import { ErrorNotice } from '../components/State'
 import { usePaged } from '../hooks/usePaged'
 import { useSession } from '../hooks/useSession'
 import { api, ApiError } from '../lib/api.client'
-import type { Follow, Page, PostCard } from '../lib/api.types'
+import type { Page, PostCard } from '../lib/api.types'
 
 export function SavedPage() {
   const feed = usePaged((cursor, signal) => api.get<Page<PostCard>>('/me/bookmarks', { cursor }, signal), [])
@@ -30,58 +30,6 @@ export function SavedPage() {
           ))}
         </ul>
       )}
-    </div>
-  )
-}
-
-function FollowTabs() {
-  return (
-    <nav className="row" aria-label="Following sections">
-      <NavLink className="chip" to="/following" end>Feed</NavLink>
-      <NavLink className="chip" to="/following/manage">Manage</NavLink>
-    </nav>
-  )
-}
-
-export function FollowingPage() {
-  const feed = usePaged((cursor, signal) => api.get<Page<PostCard>>('/me/feed', { cursor }, signal), [])
-  return (
-    <div className="stack">
-      <h1>Following</h1>
-      <FollowTabs />
-      <PostFeed {...feed} empty="Follow writers or tags to fill this feed. Open an author or tag page and choose Follow." />
-    </div>
-  )
-}
-
-export function FollowManagePage() {
-  const follows = usePaged((cursor, signal) => api.get<Page<Follow>>('/me/follows', { cursor }, signal), [])
-  const [error, set_error] = useState<ApiError>()
-  const remove = async (follow: Follow) => {
-    try {
-      await api.delete(`/me/follows/${follow.kind}/${follow.target_id}`)
-      follows.remove((item) => item.target_id === follow.target_id && item.kind === follow.kind)
-    } catch (failure) {
-      set_error(failure instanceof ApiError ? failure : undefined)
-    }
-  }
-  return (
-    <div className="stack">
-      <h1>Manage follows</h1>
-      <FollowTabs />
-      {error && <ErrorNotice error={error} />}
-      {follows.items.length === 0 && follows.loading && <Skeletons count={1} />}
-      {follows.items.length === 0 && !follows.loading && !follows.error && <Empty>You are not following anyone yet.</Empty>}
-      {follows.error && <ErrorNotice error={follows.error} retry={follows.retry} />}
-      <ul className="table-list" style={{ listStyle: 'none', padding: 0 }}>
-        {follows.items.map((follow) => (
-          <li key={`${follow.kind}:${follow.target_id}`} className="table-row">
-            <span className="status">{follow.kind}</span><span className="grow">{follow.label}</span>
-            <button type="button" className="btn btn-ghost btn-small" onClick={() => void remove(follow)}>Unfollow</button>
-          </li>
-        ))}
-      </ul>
-      {follows.has_more && <button type="button" className="btn btn-ghost" onClick={follows.load_more}>Load more</button>}
     </div>
   )
 }

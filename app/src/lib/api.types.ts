@@ -36,3 +36,8 @@ export interface Follow { kind: 'author' | 'tag'; target_id: string; label: stri
 export interface ViewerState { liked: boolean; bookmarked: boolean }
 export interface MediaState { id: string; status: 'pending' | 'queued' | 'processing' | 'ready' | 'failed'; preview_url?: string; failure_code?: string }
 export interface UploadTicket { id: string; upload_url: string; fields: Record<string, string>; expires_at: string }
+export interface FollowingOverview {
+  author_ids: string[]; tags: { id: string; name: string }[]
+  following_count: number; followers_count: number; new_this_week: number; daily: number[]
+  suggestions: (Author & { followers: number })[]
+}

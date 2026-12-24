@@ -20,7 +20,7 @@ import { InteractionsService } from '../services/interactions.service.js';
 export interface CommentView {
   readonly id: string;
   readonly post_id: string;
-  readonly author: { readonly id: string; readonly handle: string; readonly display_name: string };
+  readonly author: { readonly id: string; readonly handle: string; readonly display_name: string; readonly is_ai?: true };
   readonly body: string;
   readonly created_at: string;
   readonly version: number;
@@ -113,7 +113,7 @@ export class CommunityController {
     const author = await this.users.find_by_id(comment.author_id);
     return {
       id: comment._id, post_id: comment.post_id, body: comment.body ?? '', created_at: comment.created_at.toISOString(), version: comment.version,
-      author: { id: comment.author_id, handle: author?.handle ?? 'unknown', display_name: author?.display_name ?? 'Unknown' },
+      author: { id: comment.author_id, handle: author?.handle ?? 'unknown', display_name: author?.display_name ?? 'Unknown', ...(author?.is_ai && { is_ai: true as const }) },
     };
   }
 }

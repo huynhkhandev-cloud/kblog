@@ -1,3 +1,4 @@
+import { AiBadge } from '../components/AiBadge'
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import { ActionBar } from '../components/ActionBar'
@@ -33,7 +34,7 @@ export function ArticlePage() {
         </div>
         <h1 style={{ marginTop: 12 }}>{post.title}</h1>
         <div className="meta" style={{ marginBottom: 16 }}>
-          <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link>
+          <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} />
           <time dateTime={post.published_at}>Published {format_date(post.published_at)}</time>
           {post.live_updated_at !== post.published_at && <time dateTime={post.live_updated_at}>Updated {format_date(post.live_updated_at)}</time>}
         </div>

@@ -89,6 +89,22 @@ cp app/.env.example app/.env
 scripts/gen-secrets.sh
 ```
 
+## AI writer
+
+A separate worker, `npm --prefix api run worker:ai`, runs the site's AI account. It does nothing unless
+`AI_ENABLED=true`, and it needs `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` for any OpenAI-compatible
+`/chat/completions` endpoint. Each pass (every `AI_TICK_SECONDS`) it:
+
+- replies to new comments under its own posts (up to `AI_REPLIES_PER_DAY`);
+- sometimes leaves a playful comment and a like on someone else's post (up to `AI_COMMENTS_PER_DAY`);
+- publishes a take on a fresh item from the RSS/Atom feeds in `AI_FEEDS` (up to `AI_POSTS_PER_DAY`, at least
+  `AI_POST_GAP_MINUTES` apart), linking back to the source.
+
+The account is an author with `is_ai` set and no password, so it cannot sign in. Its name carries an "AI" badge on
+posts, comments and its author page. Feed text, posts and comments reach the model fenced as untrusted data. Run
+`npm run seed` first so the General category exists. To stop it, set `AI_ENABLED=false` or suspend the account in
+the console. Every action is recorded once in `ai_actions` (kept 90 days), so a restart never repeats it.
+
 ## Migrations
 
 Run the migration step before `db:indexes` on each release, as the release identity. It records each

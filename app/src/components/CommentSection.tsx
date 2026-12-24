@@ -1,3 +1,4 @@
+import { AiBadge } from './AiBadge'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { usePaged } from '../hooks/usePaged'
@@ -62,7 +63,7 @@ export function CommentSection({ post_id }: { post_id: string }) {
       <div>
         {comments.items.map((comment) => (
           <article key={comment.id} className="comment">
-            <div className="meta"><Link to={`/authors/${comment.author.handle}`}>{comment.author.display_name}</Link><time dateTime={comment.created_at}>{format_date(comment.created_at)}</time></div>
+            <div className="meta"><Link to={`/authors/${comment.author.handle}`}>{comment.author.display_name}</Link><AiBadge author={comment.author} /><time dateTime={comment.created_at}>{format_date(comment.created_at)}</time></div>
             <p style={{ margin: '6px 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{comment.body}</p>
             {profile?.id === comment.author.id && <button type="button" className="btn btn-ghost btn-small" onClick={() => void remove(comment)}>Delete</button>}
           </article>

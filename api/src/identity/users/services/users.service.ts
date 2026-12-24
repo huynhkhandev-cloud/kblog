@@ -43,6 +43,14 @@ export class UsersService {
     return this.create_reader(input, { status: 'active', verified_at: new Date() });
   }
 
+  /** The site's automated writer: an active author flagged `is_ai`, with no password and so no way to sign in. */
+  async ensure_ai_writer(input: ProviderSignup): Promise<User> {
+    const existing = await this.find_by_email(input.email);
+    const user = existing ?? (await this.create_provider_user(input));
+    if (user.role === 'author' && user.is_ai && user.status === 'active') return user;
+    return (await this.users.update(user._id, { role: 'author', author_since: user.author_since ?? new Date(), is_ai: true, status: 'active' })) ?? user;
+  }
+
   /** Creates a pending reader with a password whose address must still be verified. */
   create_pending_user(input: ProviderSignup & { password_hash: string; handle?: string }): Promise<User> {
     return this.create_reader(input, { status: 'pending', password_hash: input.password_hash }, input.handle);

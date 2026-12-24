@@ -1,4 +1,4 @@
-export interface Author { id: string; handle: string; display_name: string }
+export interface Author { id: string; handle: string; display_name: string; is_ai?: boolean }
 export interface Term { id: string; kind: 'category' | 'tag'; slug: string; name: string; status: 'active' | 'retired'; version: number }
 export interface Cover {
   id: string; alt: string; small_url: string; large_url: string

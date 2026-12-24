@@ -1,6 +1,6 @@
 import type { User } from '../../domain/user.domain.js';
 
-export type UserPatch = Partial<Pick<User, 'password_hash' | 'status' | 'verified_at' | 'display_name' | 'role' | 'author_since' | 'terms_version'>>;
+export type UserPatch = Partial<Pick<User, 'password_hash' | 'status' | 'verified_at' | 'display_name' | 'role' | 'author_since' | 'terms_version' | 'is_ai'>>;
 
 export interface AccountFilter {
   readonly status?: User['status'];

@@ -6,7 +6,10 @@ import type { Term } from '../../taxonomy/domain/term.domain.js';
 import type { Copy, Post } from '../domain/post.domain.js';
 
 export interface TermRef { readonly id: string; readonly kind: string; readonly slug: string; readonly name: string; readonly status: string; readonly version: number }
-export interface AuthorRef { readonly id: string; readonly handle: string; readonly display_name: string }
+export interface AuthorRef { readonly id: string; readonly handle: string; readonly display_name: string; readonly is_ai?: true }
+
+export const author_ref = (user: { _id: string; handle: string; display_name: string; is_ai?: boolean }): AuthorRef =>
+  ({ id: user._id, handle: user.handle, display_name: user.display_name, ...(user.is_ai && { is_ai: true as const }) });
 
 export interface OwnPostView {
   readonly id: string;
@@ -57,7 +60,7 @@ export class PostViewMapper {
   async author_by_handle(handle: string): Promise<AuthorRef> {
     const user = await this.users.find_by_handle(handle);
     if (!user || user.status !== 'active' || !['author', 'editor', 'admin'].includes(user.role)) throw new NotFoundException({ code: 'not_found', message: 'No such writer.' });
-    return { id: user._id, handle: user.handle, display_name: user.display_name };
+    return author_ref(user);
   }
 
   own_post(post: Post): OwnPostView {
@@ -96,7 +99,7 @@ export class PostViewMapper {
     await Promise.all([
       ...[...new Set(posts.map((p) => p.author_id))].map(async (id) => {
         const user = await this.users.find_by_id(id);
-        if (user) authors.set(id, { id: user._id, handle: user.handle, display_name: user.display_name });
+        if (user) authors.set(id, author_ref(user));
       }),
       ...[...new Set(posts.flatMap((p) => [p.live!.category_id, ...p.live!.tag_ids]))].map(async (id) => {
         const term = await this.terms.find_by_id(id);

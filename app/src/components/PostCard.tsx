@@ -1,3 +1,4 @@
+import { AiBadge } from './AiBadge'
 import { Link } from 'react-router'
 import type { PostCard as PostCardData } from '../lib/api.types'
 
@@ -16,7 +17,7 @@ export function PostCard({ post }: { post: PostCardData }) {
         <h3><Link to={`/posts/${post.slug}`}>{post.title}</Link></h3>
         <p className="muted" style={{ margin: 0 }}>{post.excerpt}</p>
         <div className="meta">
-          <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link>
+          <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} />
           <time dateTime={post.published_at}>{date(post.published_at)}</time>
           <span>{post.like_count} likes</span>
           <span>{post.comment_count} comments</span>

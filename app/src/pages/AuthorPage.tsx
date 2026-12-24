@@ -1,3 +1,4 @@
+import { AiBadge } from '../components/AiBadge'
 import { useParams } from 'react-router'
 import { FollowButton } from '../components/FollowButton'
 import { PostFeed } from '../components/PostFeed'
@@ -23,7 +24,7 @@ export function AuthorPage() {
   const data = author.data!
   return (
     <div className="stack">
-      <h1>{data.display_name}</h1>
+      <h1>{data.display_name} <AiBadge author={data} /></h1>
       <p className="muted">@{data.handle}</p>
       {profile?.id !== data.id && <FollowButton kind="author" target_id={data.id} />}
       <PostFeed {...feed} empty="No published articles yet." />

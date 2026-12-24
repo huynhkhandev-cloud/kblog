@@ -12,6 +12,8 @@ export interface User {
   readonly status: UserStatus;
   readonly verified_at?: Date;
   readonly author_since?: Date;
+  /** The site's automated writer. Shown with an AI label wherever it appears. */
+  readonly is_ai?: boolean;
   readonly terms_version?: string;
   readonly follow_count: number;
   readonly auth_version: number;

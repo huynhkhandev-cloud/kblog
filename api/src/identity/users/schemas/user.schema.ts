@@ -12,6 +12,7 @@ export const user_schema = new Schema({
   status: { type: String, required: true, enum: ['pending', 'active', 'suspended'] },
   verified_at: { type: Date },
   author_since: { type: Date },
+  is_ai: { type: Boolean },
   terms_version: { type: String },
   follow_count: { type: Number, required: true, default: 0 },
   auth_version: { type: Number, required: true, default: 1 },

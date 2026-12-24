@@ -133,3 +133,6 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(4px);
 @media (prefers-reduced-transparency: reduce) {
   .lg, .lg-strong { background: var(--surface); backdrop-filter: none; }
 }
+
+/* The site's automated writer. */
+.ai-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; background: var(--accent-soft); color: var(--accent-strong); vertical-align: middle; }

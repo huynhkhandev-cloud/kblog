@@ -146,13 +146,3 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(4px);
 @media (prefers-reduced-transparency: reduce) {
   .lg, .lg-strong { background: var(--surface); backdrop-filter: none; }
 }
-
-.signin { display: grid; grid-template-columns: minmax(0, 1fr); width: min(920px, 100%); margin: 8vh auto 0; overflow: hidden; border-radius: 36px; }
-.signin section { padding: clamp(24px, 4vw, 48px); }
-.signin h1 { margin-bottom: 4px; font-size: 2.2rem; }
-.signin-art { display: grid; align-content: space-between; gap: 24px; padding: clamp(24px, 4vw, 44px); color: #fff; background: radial-gradient(120% 90% at 0% 0%, #ff8a3d, transparent 55%), radial-gradient(110% 90% at 100% 30%, #2f7cf6, transparent 55%), radial-gradient(120% 100% at 40% 110%, #0f9d8a, transparent 60%), #1b2340; }
-.signin-art > span { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.04em; }
-.signin-art > span b { color: #ffd0b5; }
-.signin-art h2 { margin: 0; font-size: clamp(1.8rem, 1.2rem + 2vw, 2.8rem); letter-spacing: -0.045em; }
-.signin-art ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-weight: 600; opacity: 0.9; }
-@media (min-width: 760px) { .signin { grid-template-columns: 1fr 1fr; } }

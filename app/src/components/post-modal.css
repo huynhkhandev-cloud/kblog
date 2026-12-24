@@ -1,0 +1,40 @@
+.post-modal { width: min(560px, calc(100% - 24px)); max-width: none; max-height: min(92dvh, 820px); margin: auto; padding: 0; overflow-y: auto; border: 0.5px solid var(--line); border-radius: 28px; }
+.post-modal[open] { animation: modal-in 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+.post-modal::backdrop { background: rgb(15 20 29 / 0.55); backdrop-filter: blur(6px); }
+.post-modal header { position: sticky; top: 0; z-index: 1; display: grid; place-items: center; min-height: 60px; padding: 0 60px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.post-modal h2 { margin: 0; font-size: 1.15rem; font-weight: 800; text-align: center; }
+.modal-close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface-muted); color: var(--text); cursor: pointer; }
+.modal-close:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.post-modal header .modal-close { position: absolute; right: 14px; top: 12px; }
+.post-modal form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; }
+
+.modal-who { display: flex; align-items: center; gap: 12px; }
+.modal-who .avatar { width: 46px; height: 46px; font-size: 1.05rem; }
+.modal-who > div { display: grid; justify-items: start; gap: 4px; }
+.modal-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font: inherit; font-size: 0.8rem; font-weight: 800; }
+select.modal-pill { cursor: pointer; }
+
+.post-modal textarea, .modal-title { width: 100%; min-width: 0; border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; outline: none; padding: 0; }
+.post-modal textarea { resize: none; field-sizing: content; min-height: 120px; max-height: 40dvh; font-size: 1.35rem; line-height: 1.5; }
+.post-modal textarea::placeholder, .modal-title::placeholder { color: var(--text-muted); opacity: 0.75; }
+.modal-title { padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 1.05rem; font-weight: 800; }
+.modal-title:focus { border-bottom-color: var(--accent); }
+.modal-title::placeholder { font-weight: 600; }
+
+.create-photo { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 18px; padding: 6px; }
+.create-photo img { display: block; width: 100%; max-height: 300px; object-fit: cover; border-radius: 13px; }
+.create-photo .modal-close { position: absolute; top: 14px; right: 14px; }
+.create-add { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; border: 1px solid var(--line); border-radius: 18px; }
+.create-add > div { display: flex; gap: 4px; }
+.add-button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--accent); cursor: pointer; }
+.add-button.photo { color: #2e9e4f; }
+.add-button:hover { background: var(--surface-muted); }
+.add-button .icon { width: 24px; height: 24px; }
+
+.modal-shared { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface-muted); }
+.modal-shared small { color: var(--text-muted); font-weight: 700; }
+.modal-shared strong { font-size: 1.08rem; line-height: 1.4; letter-spacing: -0.02em; }
+.post-modal .modal-submit { justify-content: center; width: 100%; min-height: 46px; }
+.post-modal .modal-submit:disabled { background: var(--surface-muted); color: var(--text-muted); box-shadow: none; opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .post-modal[open] { animation: none; } }

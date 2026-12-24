@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type Ref } from 'react'
+import { Link } from 'react-router'
 import { useAsync } from '../../hooks/useAsync'
 import { api, ApiError, seed_key } from '../../lib/api.client'
 import type { OwnPost, Page, Term } from '../../lib/api.types'
@@ -7,6 +8,7 @@ import { IMAGE_MAX_BYTES, IMAGE_TYPES, upload_image } from '../../lib/media.uplo
 import { spoken_name } from '../../lib/names'
 import { Avatar } from '../article/Avatar'
 import { Icon } from '../Icon'
+import { PostModal } from '../PostModal'
 
 const TITLE_MAX = 160
 const DERIVED_TITLE_MAX = 80
@@ -77,37 +79,36 @@ export function CreatePostDialog({ ref, name, photo, on_photo, on_pick_photo, on
   }
 
   return (
-    <dialog ref={ref} className="create-dialog" aria-labelledby="create-title">
-      <header>
-        <h2 id="create-title">{t('postbox.create')}</h2>
-        <button type="button" className="create-close" aria-label={t('action.cancel')} onClick={(event) => event.currentTarget.closest('dialog')?.close()}><Icon name="cross" /></button>
-      </header>
+    <PostModal ref={ref} id="create-title" title={t('postbox.create')}>
       <form onSubmit={(event) => void publish(event)}>
-        <div className="create-who">
+        <div className="modal-who">
           <Avatar name={name} />
           <div>
             <strong>{spoken_name(name)}</strong>
-            <select aria-label={t('search.category')} value={category_id ?? ''} onChange={(event) => set_category(event.target.value)}>
+            <select className="modal-pill" aria-label={t('search.category')} value={category_id ?? ''} onChange={(event) => set_category(event.target.value)}>
               {terms.map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}
             </select>
           </div>
         </div>
-        <input className="create-title-input" aria-label={t('postbox.title')} placeholder={t('postbox.title')} value={title} maxLength={TITLE_MAX} onChange={(event) => set_title(event.target.value)} />
+        <input className="modal-title" aria-label={t('postbox.title')} placeholder={t('postbox.title')} value={title} maxLength={TITLE_MAX} onChange={(event) => set_title(event.target.value)} />
         <textarea aria-label={t('postbox.body')} placeholder={t('postbox.prompt', { name: spoken_name(name).split(' ').at(-1)! })} value={body} required autoFocus onChange={(event) => set_body(event.target.value)} />
         {preview && (
           <figure className="create-photo">
             <img src={preview} alt="" />
-            <button type="button" className="create-close" aria-label={t('postbox.remove_photo')} onClick={() => on_photo(undefined)}><Icon name="cross" /></button>
+            <button type="button" className="modal-close" aria-label={t('postbox.remove_photo')} onClick={() => on_photo(undefined)}><Icon name="cross" /></button>
           </figure>
         )}
         {bad_photo && <p className="notice error" role="alert">{t('postbox.photo_rules')}</p>}
         {error && <p className="notice error" role="alert">{error}</p>}
         <div className="create-add">
           <strong>{t('postbox.add')}</strong>
-          <button type="button" className="feed-action" onClick={on_pick_photo}><Icon name="image" />{t('postbox.photo')}</button>
+          <div>
+            <button type="button" className="add-button photo" aria-label={t('postbox.photo')} title={t('postbox.photo')} onClick={on_pick_photo}><Icon name="image" /></button>
+            <Link className="add-button" aria-label={t('postbox.long')} title={t('postbox.long')} to="/studio/new"><Icon name="pen" /></Link>
+          </div>
         </div>
-        <button type="submit" className="btn btn-primary create-submit" disabled={sending || !body.trim() || !category_id || bad_photo}>{t(sending ? 'comments.sending' : 'postbox.publish')}</button>
+        <button type="submit" className="btn btn-primary modal-submit" disabled={sending || !body.trim() || !category_id || bad_photo}>{t(sending ? 'comments.sending' : 'postbox.publish')}</button>
       </form>
-    </dialog>
+    </PostModal>
   )
 }

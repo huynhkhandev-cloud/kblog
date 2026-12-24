@@ -10,14 +10,14 @@ import { AI_ACTIONS_MODEL, AiActionsMongoRepository } from './repositories/ai.ac
 import { AiActionsRepository } from './repositories/ai.actions.repository.js';
 import { ai_action_schema } from './schemas/ai.action.schema.js';
 import { AiActivityService } from './services/ai.activity.service.js';
+import { AiRunnerService } from './services/ai.runner.service.js';
 
 @Module({
   imports: [IdentityModule, PostsModule, CommunityModule, TaxonomyModule, MongooseModule.forFeature([{ name: AI_ACTIONS_MODEL, schema: ai_action_schema }])],
   providers: [
     { provide: AI_CONFIG, useFactory: () => load_ai_config() },
     { provide: AiActionsRepository, useClass: AiActionsMongoRepository },
-    AiActivityService,
+    AiActivityService, AiRunnerService,
   ],
-  exports: [AiActivityService, AI_CONFIG],
 })
 export class AiModule {}

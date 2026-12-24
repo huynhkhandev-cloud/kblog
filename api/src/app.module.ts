@@ -15,6 +15,7 @@ import { InsightsModule } from './insights/insights.module.js';
 import { FollowsModule } from './follows/follows.module.js';
 import { MediaModule } from './media/media.module.js';
 import { RateLimitModule } from './platform/rate/rate.limit.module.js';
+import { AiModule } from './ai/ai.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { CursorModule } from './platform/pagination/cursor.module.js';
 import { IdentityModule } from './identity/identity.module.js';
@@ -36,6 +37,7 @@ import { IdentityModule } from './identity/identity.module.js';
     CommunityModule,
     FollowsModule,
     ModerationModule,
+    AiModule,
     IdentityModule,
     StaffGatewayModule,
     RateLimitModule,

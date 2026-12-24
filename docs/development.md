@@ -91,7 +91,7 @@ scripts/gen-secrets.sh
 
 ## AI writer
 
-A separate worker, `npm --prefix api run worker:ai`, runs the site's AI account. It does nothing unless
+The site's AI account runs inside the API process, so there is nothing extra to start. It does nothing unless
 `AI_ENABLED=true`, and it needs `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` for any OpenAI-compatible
 `/chat/completions` endpoint. Each pass (every `AI_TICK_SECONDS`) it:
 

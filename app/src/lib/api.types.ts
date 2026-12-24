@@ -15,7 +15,12 @@ export interface Profile {
   id: string; handle: string; display_name: string; email: string
   role: 'reader' | 'author' | 'editor' | 'admin'; can_enroll: boolean
 }
-export interface Comment { id: string; post_id: string; author: Author; body: string; created_at: string; version: number; status?: string }
+export type ReactionKind = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'angry'
+export interface Comment {
+  id: string; post_id: string; author: Author; body: string; created_at: string; version: number; status?: string
+  parent_id?: string; deleted?: true; reactions: Partial<Record<ReactionKind, number>>; replies?: Comment[]
+}
+export interface Share { id: string; note?: string; created_at: string; post: PostCard }
 export interface Copy { title: string; markdown: string; category_id?: string; tag_ids: string[]; cover_id?: string; cover_alt?: string }
 export type OwnStatus = 'draft' | 'published' | 'archived' | 'hidden'
 export interface OwnPost {

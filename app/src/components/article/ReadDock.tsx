@@ -6,6 +6,7 @@ import type { ViewerState } from '../../lib/api.types'
 import { useI18n } from '../../lib/i18n'
 import { Icon, type IconName } from '../Icon'
 import { ReportDialog } from './ReportDialog'
+import { ShareDialog } from './ShareDialog'
 
 interface ReadDockProps {
   post_id: string
@@ -44,6 +45,7 @@ export function ReadDock({ post_id, like_count, comment_count, title }: ReadDock
   const [note, set_note] = useState('')
   const [busy, set_busy] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
+  const share_dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     if (!profile) return
@@ -86,10 +88,12 @@ export function ReadDock({ post_id, like_count, comment_count, title }: ReadDock
         <DockButton icon="heart" label={t('dock.like')} count={likes} pressed={state?.liked ?? false} onClick={() => void toggle('like')} />
         <DockButton icon="comment" label={t('comments.title')} count={comment_count} onClick={() => document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth' })} />
         <DockButton icon="bookmark" label={t(state?.bookmarked ? 'dock.saved' : 'dock.save')} pressed={state?.bookmarked ?? false} onClick={() => void toggle('bookmark')} />
+        <DockButton icon="share" label={t('share.button')} onClick={() => (profile ? share_dialog.current?.showModal() : sign_in())} />
         <DockButton icon="link" label={t('dock.copy')} onClick={() => void copy()} />
         <DockButton icon="flag" label={t('dock.report')} onClick={() => (profile ? dialog.current?.showModal() : sign_in())} />
       </div>
       <p className="dock-note" role="status" aria-live="polite">{note}</p>
+      <ShareDialog ref={share_dialog} post_id={post_id} title={title} on_done={set_note} />
       <ReportDialog ref={dialog} post_id={post_id} title={title} on_done={set_note} />
     </div>
   )

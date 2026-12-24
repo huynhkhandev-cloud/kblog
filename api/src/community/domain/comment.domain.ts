@@ -9,6 +9,8 @@ export interface Comment {
   readonly _id: string;
   readonly post_id: string;
   readonly author_id: string;
+  /** The top comment of the thread this one answers. Threads are one level deep. */
+  readonly parent_id?: string;
   readonly body?: string;
   readonly status: CommentStatus;
   readonly version: number;

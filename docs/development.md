@@ -160,3 +160,5 @@ status counts (429 shows the rate limit working). It sends no credentials and wr
 ```bash
 node scripts/bench.mjs http://127.0.0.1:3000/api/v1 200 10
 ```
+
+Members can reply in threads and react to comments, and share a published post to their own page at `/people/<handle>`, which anyone can see.

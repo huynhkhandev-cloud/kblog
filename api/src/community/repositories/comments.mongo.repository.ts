@@ -21,6 +21,20 @@ export class CommentsMongoRepository extends CommentsRepository {
     return (await this.model.findById(id).lean()) as Comment | null;
   }
 
+  async find_roots(filter: PublicCommentFilter): Promise<readonly Comment[]> {
+    const before = filter.before;
+    const query: Record<string, unknown> = {
+      post_id: filter.post_id, status: { $in: ['visible', 'deleted'] }, parent_id: { $exists: false },
+      ...(before && { $or: [{ created_at: { $lt: before.t } }, { created_at: before.t, _id: { $lt: before.i } }] }),
+    };
+    return (await this.model.find(query).sort({ created_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Comment[];
+  }
+
+  async find_replies(parent_ids: readonly string[]): Promise<readonly Comment[]> {
+    if (parent_ids.length === 0) return [];
+    return (await this.model.find({ parent_id: { $in: [...parent_ids] }, status: 'visible' }).sort({ created_at: 1, _id: 1 }).limit(500).lean()) as Comment[];
+  }
+
   async find_visible(filter: PublicCommentFilter): Promise<readonly Comment[]> {
     const before = filter.before;
     const query: Record<string, unknown> = {

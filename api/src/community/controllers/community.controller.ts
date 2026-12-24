@@ -12,8 +12,11 @@ import { PostViewMapper, type PostCardView } from '../../posts/mappers/post.view
 import { InteractionsRepository } from '../repositories/interactions.repository.js';
 import type { Comment } from '../domain/comment.domain.js';
 import {
-  comment_delete_query_schema, comment_page_query_schema, comment_text_schema, id_param_schema, type CommentPageQuery, type CommentTextBody,
+  comment_add_schema, comment_delete_query_schema, comment_page_query_schema, id_param_schema, type CommentAddBody, type CommentPageQuery,
 } from '../dto/community.dto.js';
+import type { ReactionKind } from '../domain/reaction.domain.js';
+import { CommentsRepository } from '../repositories/comments.repository.js';
+import { ReactionsRepository, type ReactionCount } from '../repositories/reactions.repository.js';
 import { CommentsService } from '../services/comments.service.js';
 import { InteractionsService } from '../services/interactions.service.js';
 
@@ -24,6 +27,10 @@ export interface CommentView {
   readonly body: string;
   readonly created_at: string;
   readonly version: number;
+  readonly parent_id?: string;
+  readonly deleted?: true;
+  readonly reactions: Partial<Record<ReactionKind, number>>;
+  readonly replies?: readonly CommentView[];
 }
 
 @Controller()
@@ -32,6 +39,7 @@ export class CommunityController {
     private readonly comments: CommentsService, private readonly interactions: InteractionsService,
     private readonly users: UsersService, private readonly cursors: CursorCodec, private readonly edges: InteractionsRepository,
     private readonly posts: PostsRepository, private readonly views: PostViewMapper,
+    private readonly comment_rows: CommentsRepository, private readonly reactions: ReactionsRepository,
   ) {}
 
   @Public()
@@ -41,16 +49,23 @@ export class CommunityController {
     const position = decode_or_400(this.cursors, query.cursor, scope);
     const rows = await this.comments.list_public({ post_id: id, ...(position && { before: { t: new Date(position.t), i: position.i } }), limit: query.limit });
     const page = build_page(rows, query.limit, this.cursors, scope, (row) => ({ t: row.created_at.toISOString(), i: row._id }));
-    return { items: await Promise.all(page.items.map((row) => this.view(row))), next_cursor: page.next_cursor };
+    const replies = await this.comment_rows.find_replies(page.items.map((row) => row._id));
+    const counts = await this.reactions.count([...page.items, ...replies].map((row) => row._id));
+    const items = await Promise.all(page.items.map(async (row) => ({
+      ...(await this.view(row, counts)),
+      replies: await Promise.all(replies.filter((reply) => reply.parent_id === row._id).map((reply) => this.view(reply, counts))),
+    })));
+    // A deleted comment stays only while it still has replies under it.
+    return { items: items.filter((item) => !item.deleted || item.replies.length > 0), next_cursor: page.next_cursor };
   }
 
   @Post('me/posts/:id/comments')
   @HttpCode(201)
   @Can(RolePolicy, 'member')
   async add_comment(
-    @CurrentUser() me: User, @Param('id', { schema: id_param_schema }) id: string, @Body({ schema: comment_text_schema }) body: CommentTextBody,
+    @CurrentUser() me: User, @Param('id', { schema: id_param_schema }) id: string, @Body({ schema: comment_add_schema }) body: CommentAddBody,
   ): Promise<CommentView & { status: string }> {
-    const comment = await this.comments.add(me._id, id, body.body);
+    const comment = await this.comments.add(me._id, id, body.body, body.parent_id);
     return { ...(await this.view(comment)), status: comment.status };
   }
 
@@ -109,10 +124,11 @@ export class CommunityController {
     return this.interactions.remove(me._id, id, 'bookmark');
   }
 
-  private async view(comment: Comment): Promise<CommentView> {
+  private async view(comment: Comment, counts: readonly ReactionCount[] = []): Promise<CommentView> {
     const author = await this.users.find_by_id(comment.author_id);
     return {
-      id: comment._id, post_id: comment.post_id, body: comment.body ?? '', created_at: comment.created_at.toISOString(), version: comment.version,
+      id: comment._id, post_id: comment.post_id, body: comment.body ?? '', ...(comment.parent_id && { parent_id: comment.parent_id }), ...(comment.status === 'deleted' && { deleted: true as const }),
+      reactions: Object.fromEntries(counts.filter((row) => row.comment_id === comment._id).map((row) => [row.kind, row.count])), created_at: comment.created_at.toISOString(), version: comment.version,
       author: { id: comment.author_id, handle: author?.handle ?? 'unknown', display_name: author?.display_name ?? 'Unknown', ...(author?.is_ai && { is_ai: true as const }) },
     };
   }

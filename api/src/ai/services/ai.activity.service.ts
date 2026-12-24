@@ -100,7 +100,7 @@ export class AiActivityService {
         if (speaker?.is_ai) continue;
         const done = await this.claimed('reply', comment._id, async () => {
           const answer = clean_text(await this.client.chat(reply_prompt({ post_title: post.live?.title ?? '', comment: body.slice(0, 1000) }, this.language)), COMMENT_MAX);
-          await this.comments.add(bot._id, post._id, speaker ? `@${speaker.handle} ${answer}` : answer);
+          await this.comments.add(bot._id, post._id, speaker ? `@${speaker.handle} ${answer}` : answer, comment._id);
         });
         if (done) left -= 1;
       }

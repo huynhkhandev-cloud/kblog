@@ -13,9 +13,10 @@ const items_for = (profile: Profile): Item[] => [
   ...(can_write(profile)
     ? ([{ to: '/studio/new', icon: 'plus', label: 'menu.write' }, { to: '/studio', icon: 'pen', label: 'nav.my_posts' }] as const)
     : ([{ to: '/account', icon: 'pen', label: 'menu.become' }] as const)),
+  { to: `/people/${profile.handle}`, icon: 'user', label: 'menu.my_page' },
   { to: '/following', icon: 'heart', label: 'nav.following' },
   { to: '/saved', icon: 'bookmark', label: 'nav.saved' },
-  { to: '/account', icon: 'user', label: 'action.account' },
+  { to: '/account', icon: 'key', label: 'action.account' },
 ]
 
 /**

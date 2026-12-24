@@ -23,6 +23,7 @@ function Pages() {
             <Route path="search" element={<SearchPage />} />
             <Route path="posts/:slug" element={<ArticlePage />} />
             <Route path="authors/:handle" element={<AuthorPage />} />
+            <Route path="people/:handle" element={<AuthorPage />} />
             <Route path="categories/:slug" element={<TermPage kind="category" />} />
             <Route path="tags/:slug" element={<TermPage kind="tag" />} />
             <Route element={<AuthLayout />}>

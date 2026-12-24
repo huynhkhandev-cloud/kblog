@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { PostCard } from '../../lib/api.types'
 import { AiBadge } from '../AiBadge'
-import { format_date } from '../PostCard'
+import { useI18n } from '../../lib/i18n'
 
 const hue_of = (text: string): number => [...text].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7)
 
@@ -12,6 +12,7 @@ const hue_of = (text: string): number => [...text].reduce((sum, char) => (sum * 
  * through two CSS variables, so moving the mouse never re-renders.
  */
 export function PostIndex({ posts }: { posts: readonly PostCard[] }) {
+  const { t, date } = useI18n()
   const peek = useRef<HTMLDivElement>(null)
   const frame = useRef(0)
   const [active, set_active] = useState<PostCard>()
@@ -42,7 +43,7 @@ export function PostIndex({ posts }: { posts: readonly PostCard[] }) {
             <div className="idx-meta meta">
               <Link className="chip" to={`/categories/${post.category.slug}`}>{post.category.name}</Link>
               <span><Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} /></span>
-              <time dateTime={post.published_at}>{format_date(post.published_at)}</time>
+              <time dateTime={post.published_at}>{date(post.published_at)}</time>
             </div>
           </li>
         ))}
@@ -50,7 +51,7 @@ export function PostIndex({ posts }: { posts: readonly PostCard[] }) {
       <div ref={peek} className="peek lg lg-strong" data-on={active ? '' : undefined} aria-hidden="true" style={{ '--hue': hue_of(active?.category.name ?? '') } as CSSProperties}>
         {active?.cover ? <img src={active.cover.small_url} alt="" width={active.cover.small.width} height={active.cover.small.height} /> : <span className="peek-art" />}
         <p>{active?.excerpt}</p>
-        <small>{active?.like_count ?? 0} likes · {active?.comment_count ?? 0} comments</small>
+        <small>{t('common.likes', { n: active?.like_count ?? 0 })} · {t('common.comments', { n: active?.comment_count ?? 0 })}</small>
       </div>
     </div>
   )

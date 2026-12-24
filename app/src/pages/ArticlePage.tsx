@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { ActionBar } from '../components/ActionBar'
 import { CommentSection } from '../components/CommentSection'
 import { FollowButton } from '../components/FollowButton'
-import { format_date } from '../components/PostCard'
+import { useI18n } from '../lib/i18n'
 import { ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
 import { useSession } from '../hooks/useSession'
@@ -12,6 +12,7 @@ import { api, seed_key } from '../lib/api.client'
 import type { Article } from '../lib/api.types'
 
 export function ArticlePage() {
+  const { date } = useI18n()
   const { slug = '' } = useParams()
   const { profile } = useSession()
   const article = useAsync((signal) => api.get<Article>(`/public/posts/${slug}`, undefined, signal), [slug], seed_key(`/public/posts/${slug}`))
@@ -35,8 +36,8 @@ export function ArticlePage() {
         <h1 style={{ marginTop: 12 }}>{post.title}</h1>
         <div className="meta" style={{ marginBottom: 16 }}>
           <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} />
-          <time dateTime={post.published_at}>Published {format_date(post.published_at)}</time>
-          {post.live_updated_at !== post.published_at && <time dateTime={post.live_updated_at}>Updated {format_date(post.live_updated_at)}</time>}
+          <time dateTime={post.published_at}>Published {date(post.published_at)}</time>
+          {post.live_updated_at !== post.published_at && <time dateTime={post.live_updated_at}>Updated {date(post.live_updated_at)}</time>}
         </div>
         {post.cover && (
           <img className="article-cover" src={post.cover.large_url} srcSet={`${post.cover.small_url} ${post.cover.small.width}w, ${post.cover.large_url} ${post.cover.large.width}w`} sizes="(min-width: 800px) 760px, 100vw"

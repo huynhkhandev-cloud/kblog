@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { format_date } from '../components/PostCard'
+import { useI18n } from '../lib/i18n'
 import { Empty, ErrorNotice, Skeletons } from '../components/State'
 import { usePaged } from '../hooks/usePaged'
 import { api, ApiError } from '../lib/api.client'
@@ -9,6 +9,7 @@ import type { OwnStatus, OwnSummary, Page } from '../lib/api.types'
 const STATUSES: Array<OwnStatus | ''> = ['', 'draft', 'published', 'archived', 'hidden']
 
 export function StudioPage() {
+  const { date } = useI18n()
   const [status, set_status] = useState<OwnStatus | ''>('')
   const list = usePaged((cursor, signal) => api.get<Page<OwnSummary>>('/me/posts', { status: status || undefined, cursor }, signal), [status])
   const [error, set_error] = useState<ApiError>()
@@ -54,7 +55,7 @@ export function StudioPage() {
             <span className={`status ${post.status}`}>{post.status}</span>
             <span className="grow">
               {post.status === 'hidden' ? <span>{post.title || 'Untitled'}</span> : <Link to={`/studio/${post.id}`}>{post.title || 'Untitled'}</Link>}
-              <span className="hint" style={{ display: 'block' }}>Saved {format_date(post.updated_at)}</span>
+              <span className="hint" style={{ display: 'block' }}>Saved {date(post.updated_at)}</span>
             </span>
             {post.status === 'published' && post.slug && <Link className="btn btn-ghost btn-small" to={`/posts/${post.slug}`}>View live</Link>}
             {post.status === 'published' && <button type="button" className="btn btn-ghost btn-small" onClick={() => void archive(post)}>Archive</button>}

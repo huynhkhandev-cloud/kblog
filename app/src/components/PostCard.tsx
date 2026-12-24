@@ -1,11 +1,10 @@
 import { AiBadge } from './AiBadge'
 import { Link } from 'react-router'
+import { useI18n } from '../lib/i18n'
 import type { PostCard as PostCardData } from '../lib/api.types'
 
-// A fixed locale and zone, so the server's text and the browser's are identical when hydrating.
-const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
-
 export function PostCard({ post }: { post: PostCardData }) {
+  const { t, date } = useI18n()
   return (
     <article className="card lg">
       {post.cover && <img src={post.cover.small_url} alt={post.cover.alt} width={post.cover.small.width} height={post.cover.small.height} loading="lazy" />}
@@ -19,12 +18,11 @@ export function PostCard({ post }: { post: PostCardData }) {
         <div className="meta">
           <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} />
           <time dateTime={post.published_at}>{date(post.published_at)}</time>
-          <span>{post.like_count} likes</span>
-          <span>{post.comment_count} comments</span>
+          <span>{t('common.likes', { n: post.like_count })}</span>
+          <span>{t('common.comments', { n: post.comment_count })}</span>
         </div>
       </div>
     </article>
   )
 }
 
-export { date as format_date }

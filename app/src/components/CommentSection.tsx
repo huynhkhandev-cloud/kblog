@@ -6,9 +6,10 @@ import { useSession } from '../hooks/useSession'
 import { api, ApiError } from '../lib/api.client'
 import type { Comment, Page } from '../lib/api.types'
 import { Empty, ErrorNotice } from './State'
-import { format_date } from './PostCard'
+import { useI18n } from '../lib/i18n'
 
 export function CommentSection({ post_id }: { post_id: string }) {
+  const { date } = useI18n()
   const { profile } = useSession()
   const comments = usePaged((cursor, signal) => api.get<Page<Comment>>(`/public/posts/${post_id}/comments`, { cursor }, signal), [post_id])
   const [body, set_body] = useState('')
@@ -63,7 +64,7 @@ export function CommentSection({ post_id }: { post_id: string }) {
       <div>
         {comments.items.map((comment) => (
           <article key={comment.id} className="comment">
-            <div className="meta"><Link to={`/authors/${comment.author.handle}`}>{comment.author.display_name}</Link><AiBadge author={comment.author} /><time dateTime={comment.created_at}>{format_date(comment.created_at)}</time></div>
+            <div className="meta"><Link to={`/authors/${comment.author.handle}`}>{comment.author.display_name}</Link><AiBadge author={comment.author} /><time dateTime={comment.created_at}>{date(comment.created_at)}</time></div>
             <p style={{ margin: '6px 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{comment.body}</p>
             {profile?.id === comment.author.id && <button type="button" className="btn btn-ghost btn-small" onClick={() => void remove(comment)}>Delete</button>}
           </article>

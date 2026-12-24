@@ -1,30 +1,74 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router'
-import { ListShell, StatusTabs } from '../components/ListShell'
+import { KatiSafety, type Level } from '../components/KatiSafety'
 import { ReasonDialog } from '../components/ReasonDialog'
-import { ErrorNotice, Skeletons } from '../components/State'
+import { Empty, ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
 import { usePaged } from '../hooks/usePaged'
 import { api } from '../lib/api.client'
 import type { Page, StaffPost, StaffPostRow } from '../lib/api.types'
-import { useI18n } from '../hooks/useI18n'
+import { cap, useI18n } from '../hooks/useI18n'
+import '../styles/posts.css'
 
 const STATES = ['published', 'hidden', 'archived'] as const
 
+interface PostFinding { id: string; title: string; level: 'high' | 'watch'; category: string; reason: string; reports: number }
+interface PostSafety { name: string; level: Level; summary: string | null; reviewed: number; findings: PostFinding[] }
+const CATEGORY: Record<string, string> = { spam: 'Spam', scam: 'Scam', abuse: 'Abuse', personal_data: 'Personal data', unsafe: 'Unsafe content', reported: 'Reported' }
+
 export function PostsPage() {
-  const { t } = useI18n()
+  const { t, lang, locale } = useI18n()
   const [status, set_status] = useState<(typeof STATES)[number]>('published')
+  const [query, set_query] = useState('')
   const list = usePaged((cursor, signal) => api.get<Page<StaffPostRow>>('/console/posts', { status, cursor }, signal), [status])
+  const safety = useAsync((signal) => api.get<PostSafety>('/console/ai/safety/posts', { lang }, signal), [lang], true)
+  const flags = new Map(safety.data?.findings.map((finding) => [finding.id, finding]))
+  const needle = query.trim().toLocaleLowerCase()
+  const shown = needle ? list.items.filter((row) => `${row.card.title} ${row.card.author.display_name} ${row.card.author.handle}`.toLocaleLowerCase().includes(needle)) : list.items
+  const day = (value: string) => new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+
   return (
-    <div className="stack">
-      <h1>{t('Released posts')}</h1>
-      <StatusTabs label={t('Post state')} value={status} options={STATES} on_change={set_status} />
-      <ListShell {...list} key_of={(row) => row.card.id} empty={t('No {status} posts.', { status: t(status) })} row={(row) => (
-        <>
-          <span className={`status ${row.status}`}>{t(row.status)}</span>
-          <span className="grow"><Link to={`/posts/${row.card.id}`}>{row.card.title}</Link><span className="hint" style={{ display: 'block' }}>{row.card.author.display_name} · @{row.card.author.handle}</span></span>
-        </>
-      )} />
+    <div className="posts">
+      <header className="posts-head">
+        <h1>{t('Released posts')}</h1>
+        <div className="states lg-track" role="group" aria-label={t('Post state')}>
+          {STATES.map((option) => <button key={option} type="button" className={status === option ? 'lg-thumb' : undefined} aria-pressed={status === option} onClick={() => set_status(option)}>{cap(t(option))}</button>)}
+        </div>
+        <input type="search" className="posts-find" value={query} onChange={(event) => set_query(event.target.value)} placeholder={t('Filter loaded posts')} aria-label={t('Filter loaded posts')} />
+      </header>
+
+      <KatiSafety name={safety.data?.name ?? 'Kati'} level={safety.data?.level} summary={safety.data?.summary} loading={safety.loading} error={safety.error?.message} reload={safety.reload}
+        note={safety.data?.reviewed ? t('{n} newest published posts read', { n: safety.data.reviewed }) : undefined}>
+        {safety.data && safety.data.findings.length > 0 && (
+          <ul className="warnings">
+            {safety.data.findings.map((finding) => (
+              <li key={finding.id} data-level={finding.level}>
+                <Link to={`/posts/${finding.id}`}><i aria-hidden="true" /><span>{finding.title}<small>{t(CATEGORY[finding.category] ?? 'Reported')}{finding.reports > 0 ? ` · ${t('{n} open reports', { n: finding.reports })}` : ''}{finding.reason ? ` · ${finding.reason}` : ''}</small></span></Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </KatiSafety>
+
+      {list.items.length === 0 && list.loading && <Skeletons count={3} />}
+      {list.error && <ErrorNotice error={list.error} retry={list.retry} />}
+      {!list.loading && !list.error && shown.length === 0 && <Empty>{needle ? t('Nothing matches.') : t('No {status} posts.', { status: t(status) })}</Empty>}
+      <ul className="cards">
+        {shown.map((row, index) => {
+          const flag = flags.get(row.card.id)
+          return (
+            <li key={row.card.id} style={{ '--n': index % 12 } as CSSProperties}>
+              <Link to={`/posts/${row.card.id}`} className="lg">
+                <span className="chips"><span>{t(row.status)}</span>{flag && <span className="flag" data-level={flag.level}>{t(CATEGORY[flag.category] ?? 'Reported')}</span>}</span>
+                <strong>{row.card.title}</strong>
+                <span className="by"><i aria-hidden="true">{row.card.author.display_name.charAt(0).toUpperCase()}</i><span>{row.card.author.display_name}<small>@{row.card.author.handle} · {day(row.card.published_at)}</small></span></span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+      {list.items.length > 0 && <p className="posts-count" aria-live="polite">{t('{n} loaded', { n: list.items.length })}</p>}
+      {list.has_more && <button type="button" className="posts-more" onClick={list.load_more} disabled={list.loading}>{list.loading ? t('Loading…') : t('Load more')}</button>}
     </div>
   )
 }

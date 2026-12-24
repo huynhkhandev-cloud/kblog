@@ -1,0 +1,36 @@
+/* Posts in the Ktask language: a lead card, then an uneven grid. */
+.posts { display: grid; gap: 16px; min-width: 0; }
+.posts > * { min-width: 0; }
+.posts :is(button, a, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.posts-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.posts-head h1 { flex: 1; min-width: min(100%, 320px); margin: 0; font-size: clamp(1.8rem, 1.2rem + 1.8vw, 2.5rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1.1; }
+.states { display: flex; gap: 2px; padding: 3px; border-radius: 999px; }
+.states button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.82rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.posts-find { min-height: 44px; width: min(100%, 240px); padding: 0 18px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600; }
+
+.cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.cards li { grid-column: span 2; min-width: 0; }
+.cards li:first-child { grid-column: span 4; }
+.cards li:nth-child(2) { grid-column: span 2; }
+.cards a { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; height: 100%; min-height: 170px; padding: 18px; border-radius: 24px; text-decoration: none; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.cards a:hover { transform: translateY(-4px); }
+.cards a:active { transform: scale(0.98); }
+.cards .chips { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.cards .chips span { padding: 4px 12px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.72rem; font-weight: 800; }
+.cards .chips span::first-letter { text-transform: uppercase; }
+.cards .chips .flag[data-level='watch'] { background: var(--accent-soft); box-shadow: none; color: var(--accent-strong); }
+.cards .chips .flag[data-level='high'] { background: var(--cta); box-shadow: 0 10px 20px -10px #d63a00; color: #fff; }
+.cards strong { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
+.cards li:first-child strong { font-size: clamp(1.5rem, 1rem + 1.6vw, 2.2rem); letter-spacing: -0.04em; }
+.cards .by { display: flex; align-items: center; gap: 10px; }
+.cards .by i { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 32%; background: linear-gradient(#ff7a2e, #d63a00); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 14px -6px rgb(30 41 82 / 0.5); color: #fff; font-style: normal; font-weight: 800; }
+.cards .by span { display: grid; min-width: 0; font-size: 0.82rem; font-weight: 700; line-height: 1.35; }
+.cards .by small { color: var(--text-muted); font-weight: 600; }
+.posts-more { justify-self: center; min-height: 44px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--cta); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 24px -10px #d63a00; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.posts-more:disabled { opacity: 0.5; cursor: progress; }
+.posts-count { margin: 0; color: var(--text-muted); font-size: 0.78rem; font-weight: 700; text-align: center; }
+
+@media (max-width: 1100px) { .cards li, .cards li:nth-child(2) { grid-column: span 3; } .cards li:first-child { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .cards li, .cards li:nth-child(2), .cards li:first-child { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: no-preference) { .cards li { animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--n) * 40ms); } }
+@media (prefers-reduced-motion: reduce) { .cards a { transition: none; } }

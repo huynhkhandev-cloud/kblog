@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { KatiSafety, type Level } from '../components/KatiSafety'
 import { DateField } from '../components/DateField'
 import { Icon, type IconName } from '../components/Icon'
 import { ErrorNotice, Skeletons } from '../components/State'
@@ -17,17 +18,27 @@ const METRICS = [
 ] as const satisfies readonly { key: keyof Omit<Day, 'day'>; label: string; icon: IconName; to: string | undefined }[]
 const PRESETS = [7, 14, 30, 90] as const
 
+interface Signal { key: 'open_reports' | 'pending_comments' | 'signup_spike' | 'comment_spike'; level: 'high' | 'watch'; count: number; day?: string }
+interface ActivitySafety { name: string; level: Level; summary: string | null; signals: Signal[] }
+const SIGNALS: Record<Signal['key'], { text: string; to: string }> = {
+  open_reports: { text: '{n} open reports', to: '/reports' },
+  pending_comments: { text: '{n} comments waiting for review', to: '/comments' },
+  signup_spike: { text: 'Sign-up spike: {n} in one day', to: '/users' },
+  comment_spike: { text: 'Comment spike: {n} in one day', to: '/comments' },
+}
+
 const iso = (date: Date) => date.toISOString().slice(0, 10)
 const days_ago = (n: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return iso(d) }
 
 export function DashboardPage() {
-  const { t, locale } = useI18n()
+  const { t, lang, locale } = useI18n()
   const today = iso(new Date())
   const [from, set_from] = useState(days_ago(6))
   const [to, set_to] = useState(today)
   const [metric, set_metric] = useState<(typeof METRICS)[number]['key']>('signups')
   const data = useAsync((signal) => api.get<{ days: Day[] }>('/console/analytics', { from, to }, signal), [from, to], true)
   const days = data.data?.days ?? []
+  const safety = useAsync((signal) => api.get<ActivitySafety>('/console/ai/safety/activity', { from, to, lang }, signal), [from, to, lang], true)
   const shown = METRICS.find((entry) => entry.key === metric) ?? METRICS[0]
   const total = (key: keyof Omit<Day, 'day'>) => days.reduce((sum, day) => sum + day[key], 0)
   const peak_of = (key: keyof Omit<Day, 'day'>) => Math.max(1, ...days.map((day) => day[key]))
@@ -53,6 +64,18 @@ export function DashboardPage() {
           <DateField label={t('To (UTC)')} value={to} min={from} max={today} onChange={set_to} />
         </div>
       </header>
+
+      <KatiSafety name={safety.data?.name ?? 'Kati'} level={safety.data?.level} summary={safety.data?.summary} loading={safety.loading} error={safety.error?.message} reload={safety.reload}>
+        {safety.data && safety.data.signals.length > 0 && (
+          <ul className="warnings">
+            {safety.data.signals.map((signal) => (
+              <li key={signal.key} data-level={signal.level}>
+                <Link to={SIGNALS[signal.key].to}><i aria-hidden="true" /><span>{t(SIGNALS[signal.key].text, { n: signal.count })}{signal.day && <small>{long(signal.day)}</small>}</span></Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </KatiSafety>
 
       {data.error && <ErrorNotice error={data.error} retry={data.reload} />}
       {data.loading && days.length === 0 && <Skeletons count={2} />}

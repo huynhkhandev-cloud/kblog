@@ -1,0 +1,23 @@
+import { clean_text } from './ai.text.util.js';
+
+export const CATEGORIES = ['spam', 'scam', 'abuse', 'personal_data', 'unsafe'] as const;
+
+export interface Verdict {
+  readonly n: number;
+  readonly level: 'high' | 'watch';
+  readonly category: (typeof CATEGORIES)[number];
+  readonly reason: string;
+}
+
+/** Model output is untrusted: a finding must point by number at a post that was offered, with a known level and category. */
+export function parse_review(raw: string, offered: number): { summary: string; verdicts: Verdict[] } {
+  const data = JSON.parse(/\{[\s\S]*\}/.exec(raw)?.[0] ?? '') as { summary?: unknown; findings?: unknown };
+  const verdicts = new Map<number, Verdict>();
+  for (const item of Array.isArray(data.findings) ? (data.findings as Record<string, unknown>[]) : []) {
+    const n = item?.['n'];
+    const category = CATEGORIES.find((known) => known === item?.['category']);
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > offered || !category) continue;
+    verdicts.set(n, { n, category, level: item['level'] === 'high' ? 'high' : 'watch', reason: typeof item['reason'] === 'string' ? clean_text(item['reason'], 160) : '' });
+  }
+  return { summary: typeof data.summary === 'string' ? clean_text(data.summary, 260) : '', verdicts: [...verdicts.values()] };
+}

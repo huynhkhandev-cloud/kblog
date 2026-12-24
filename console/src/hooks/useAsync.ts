@@ -8,10 +8,12 @@ export interface AsyncState<T> {
   reload: () => void
 }
 
-/** Runs `load` on mount and whenever `deps` change, aborting the superseded request. */
 const REVALIDATE_MS = 30_000
 
-/** With `revalidate`, a visible page reloads when it regains focus and every 30 seconds. */
+/**
+ * Runs `load` on mount and whenever `deps` change, aborting the superseded request.
+ * With `revalidate`, a visible page also reloads when it regains focus and every 30 seconds.
+ */
 export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, deps: readonly unknown[], revalidate = false): AsyncState<T> {
   const [state, set_state] = useState<{ data?: T; error?: ApiError; loading: boolean }>({ loading: true })
   const [tick, set_tick] = useState(0)

@@ -77,6 +77,17 @@ STAFF_FIXTURE_EMAIL=you@example.com npm --prefix api run gateway:fixture
 
 4. Open `http://localhost:5175`. Leaving the three variables unset keeps console routes open in local and test, and closed in production.
 
+## Seed and counter repair
+
+Run these as the release identity. Both are safe to repeat:
+
+```bash
+npm --prefix api run build && npm --prefix api run seed       # General category, only if absent
+npm --prefix api run build && npm --prefix api run reconcile  # recount likes and visible comments from source rows
+```
+
+`reconcile` is meant to run twice a day. It skips a post whose engagement changed while it was counting.
+
 ## Backup and restore
 
 Both scripts read `MONGODB_URI` from the environment and need the MongoDB Database Tools installed.

@@ -39,7 +39,7 @@ export function ArticlePage() {
         </div>
         {post.cover && (
           <img className="article-cover" src={post.cover.large_url} srcSet={`${post.cover.small_url} ${post.cover.small.width}w, ${post.cover.large_url} ${post.cover.large.width}w`} sizes="(min-width: 800px) 760px, 100vw"
-            alt={post.cover.alt} width={post.cover.large.width} height={post.cover.large.height} />
+            alt={post.cover.alt} width={post.cover.large.width} height={post.cover.large.height} fetchPriority="high" />
         )}
         {/* The API returns sanitized HTML; this is the only place it is rendered. */}
         <div className="prose" dangerouslySetInnerHTML={{ __html: post.html }} />

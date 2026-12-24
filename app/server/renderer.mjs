@@ -122,6 +122,27 @@ async function render_page(url, seed, head = '', status = 200, cache = 'public, 
   return { status, type: 'text/html; charset=utf-8', body, cache }
 }
 
+const absolute = (url) => (typeof url === 'string' && url.startsWith('/') ? `${ORIGIN}${url}` : url)
+const DEFAULT_IMAGE = `${ORIGIN}/favicon.svg`
+const RSS_LINK = `<link rel="alternate" type="application/rss+xml" title="kbog" href="${ORIGIN}/rss.xml">`
+
+/** Unique title, description, absolute canonical and Open Graph tags; the default image stands in when there is no cover. */
+function page_head({ title, description, path, type = 'website', image, extra = '' }) {
+  const url = `${ORIGIN}${path}`
+  return `<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(url)}">`
+    + `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">`
+    + `<meta property="og:type" content="${type}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image ?? DEFAULT_IMAGE)}">${extra}${RSS_LINK}`
+}
+
+const NOINDEX = '<meta name="robots" content="noindex, nofollow">'
+const PRIVATE_ROUTE = /^\/(search|login|register|verify|forgot|reset|account|saved|following|studio)(\/|$)/
+
+async function private_page(pathname) {
+  const template = await html_shell()
+  const head = `<title>kbog</title>${NOINDEX}`
+  return { status: 200, type: 'text/html; charset=utf-8', body: template.replace('<title>kbog</title>', head), cache: 'no-cache', pathname }
+}
+
 async function home_page() {
   const [site, categories, posts] = await Promise.all([
     api('/public/site'), api('/public/terms?kind=category&status=active&limit=12'), api('/public/posts'),
@@ -130,7 +151,7 @@ async function home_page() {
     [`${BASE}/public/site`]: site,
     [`${BASE}/public/terms?kind=category&status=active&limit=12`]: categories,
     [`${BASE}/public/posts`]: posts,
-  }, `<title>${esc(site.site_name)}</title><meta name="description" content="${esc(site.description)}">`, 200, 'public, max-age=30')
+  }, page_head({ title: site.site_name, description: site.description, path: '/' }), 200, 'public, max-age=30')
 }
 
 /** Article pages: real 404 for missing posts, metadata, canonical link and the article itself rendered for crawlers. */
@@ -142,9 +163,39 @@ async function article_page(slug) {
     if (error.status === 404) return render_page(`/posts/${encodeURIComponent(slug)}`, {}, '<title>Not found · kbog</title>', 404, 'no-store')
     throw error
   }
-  const head = `<title>${esc(post.title)} · kbog</title><meta name="description" content="${esc(post.excerpt)}"><link rel="canonical" href="${ORIGIN}/posts/${esc(post.slug)}"><meta property="og:title" content="${esc(post.title)}"><meta property="og:type" content="article">`
+  const path = `/posts/${encodeURIComponent(post.slug)}`
+  const json_ld = escape_json({
+    '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title, description: post.excerpt,
+    datePublished: post.published_at, dateModified: post.live_updated_at ?? post.published_at,
+    author: { '@type': 'Person', name: post.author?.display_name }, mainEntityOfPage: `${ORIGIN}${path}`,
+    ...(post.cover && { image: absolute(post.cover.large_url) }),
+  })
+  const extra = `<meta property="article:published_time" content="${esc(post.published_at)}"><meta property="article:modified_time" content="${esc(post.live_updated_at ?? post.published_at)}"><script type="application/ld+json">${json_ld}</script>`
+  const head = page_head({ title: `${post.title} · kbog`, description: post.excerpt, path, type: 'article', image: post.cover ? absolute(post.cover.large_url) : undefined, extra })
   return render_page(`/posts/${encodeURIComponent(slug)}`, { [`${BASE}/public/posts/${slug}`]: post }, head)
 }
+
+/** Author and taxonomy archives: real 404 for unknown ones, first page of articles rendered on the server. */
+async function archive_page(pathname, entity_path, feed_query, describe) {
+  let entity
+  try {
+    entity = await api(entity_path)
+  } catch (error) {
+    if (error.status === 404) return render_page(pathname, {}, '<title>Not found · kbog</title>', 404, 'no-store')
+    throw error
+  }
+  const posts = await api(`/public/posts?${feed_query(entity)}`)
+  const { title, description } = describe(entity)
+  return render_page(pathname, { [`${BASE}${entity_path}`]: entity, [`${BASE}/public/posts?${feed_query(entity)}`]: posts }, page_head({ title, description, path: pathname }))
+}
+
+const author_page = (handle) => archive_page(`/authors/${encodeURIComponent(handle)}`, `/public/authors/${encodeURIComponent(handle)}`,
+  (author) => `author_id=${encodeURIComponent(author.id)}`,
+  (author) => ({ title: `${author.display_name} · kbog`, description: `Articles by ${author.display_name} (@${author.handle}).` }))
+
+const term_page = (kind, slug) => archive_page(`/${kind === 'category' ? 'categories' : 'tags'}/${encodeURIComponent(slug)}`, `/public/terms/${kind}/${encodeURIComponent(slug)}`,
+  (term) => `${kind === 'category' ? 'category_id' : 'tag_id'}=${encodeURIComponent(term.id)}`,
+  (term) => ({ title: `${term.name} · kbog`, description: `Articles filed under ${term.name}.` }))
 
 async function route(pathname) {
   if (pathname === '/rss.xml') return rss()
@@ -154,6 +205,11 @@ async function route(pathname) {
   if (pathname === '/') return home_page()
   const article = /^\/posts\/([^/]+)$/.exec(pathname)
   if (article) return article_page(decodeURIComponent(article[1]))
+  const author = /^\/authors\/([^/]+)$/.exec(pathname)
+  if (author) return author_page(decodeURIComponent(author[1]))
+  const term = /^\/(categories|tags)\/([^/]+)$/.exec(pathname)
+  if (term) return term_page(term[1] === 'categories' ? 'category' : 'tag', decodeURIComponent(term[2]))
+  if (PRIVATE_ROUTE.test(pathname)) return private_page(pathname)
   return undefined
 }
 

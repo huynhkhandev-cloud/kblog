@@ -4,16 +4,17 @@ import { PostFeed } from '../components/PostFeed'
 import { ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
 import { usePaged } from '../hooks/usePaged'
-import { api } from '../lib/api.client'
+import { api, seed_key } from '../lib/api.client'
 import type { Page, PostCard, Term } from '../lib/api.types'
 
 export function TermPage({ kind }: { kind: 'category' | 'tag' }) {
   const { slug = '' } = useParams()
-  const term = useAsync((signal) => api.get<Term>(`/public/terms/${kind}/${slug}`, undefined, signal), [kind, slug])
+  const term = useAsync((signal) => api.get<Term>(`/public/terms/${kind}/${slug}`, undefined, signal), [kind, slug], seed_key(`/public/terms/${kind}/${slug}`))
   const id = term.data?.id
   const feed = usePaged(
     (cursor, signal) => (id ? api.get<Page<PostCard>>('/public/posts', { [kind === 'category' ? 'category_id' : 'tag_id']: id, cursor }, signal) : Promise.resolve({ items: [], next_cursor: null })),
     [kind, id],
+    id ? seed_key('/public/posts', { [kind === 'category' ? 'category_id' : 'tag_id']: id }) : undefined,
   )
   if (term.loading && !term.data) return <Skeletons count={1} />
   if (term.error) return <ErrorNotice error={term.error} retry={term.reload} />

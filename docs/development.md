@@ -77,6 +77,18 @@ STAFF_FIXTURE_EMAIL=you@example.com npm --prefix api run gateway:fixture
 
 4. Open `http://localhost:5175`. Leaving the three variables unset keeps console routes open in local and test, and closed in production.
 
+## Environment
+
+Copy the examples and fill them in. `api/.env` is read by the API, the workers and the operator commands;
+`app/.env` by the public renderer. Both are ignored by git. `scripts/gen-secrets.sh` prints fresh random keys
+to paste in; it writes nothing to disk.
+
+```bash
+cp api/.env.example api/.env
+cp app/.env.example app/.env
+scripts/gen-secrets.sh
+```
+
 ## Migrations
 
 Run the migration step before `db:indexes` on each release, as the release identity. It records each

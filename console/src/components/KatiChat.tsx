@@ -68,7 +68,7 @@ export function KatiChat() {
   return (
     <div className="chat">
       {open ? (
-        <section className="chat-window" role="dialog" aria-label={name} onKeyDown={(event) => { if (event.key === 'Escape') set_open(false) }}>
+        <section className="chat-window lg lg-strong" role="dialog" aria-label={name} onKeyDown={(event) => { if (event.key === 'Escape') set_open(false) }}>
           <header>
             {face(38)}
             <p><strong>{name}</strong><small>{t('AI assistant · online')}</small></p>
@@ -81,7 +81,7 @@ export function KatiChat() {
               {summary && <p className="bubble">{summary}</p>}
               {briefing.error && <p className="bubble">{t(briefing.error.message)}</p>}
               {alerts.length > 0 && <ul className="ledger">{alerts.map((alert) => (
-                <li key={alert.text} data-tone={alert.tone}><Link to={alert.to} onClick={() => set_open(false)}><i aria-hidden="true" /><span>{alert.text}</span><Icon name="arrow" size={15} /></Link></li>
+                <li key={alert.text} data-tone={alert.tone}><Link to={alert.to} onClick={() => set_open(false)}><i aria-hidden="true"><Icon name={alert.icon} size={17} /></i><span>{alert.text}</span><Icon name="arrow" size={15} /></Link></li>
               ))}</ul>}
               {data && alerts.length === 0 && <p className="allclear"><Icon name="check" size={15} />{t('Nothing to warn you about')}</p>}
             </div></div>}

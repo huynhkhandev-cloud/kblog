@@ -7,8 +7,10 @@
 *::after { box-sizing: border-box; }
 
 /* Ktask hides the scrollbar (the ring round the logo shows progress), so short and long pages share one width. */
-html { color-scheme: light dark; scrollbar-width: none; }
-html::-webkit-scrollbar { display: none; }
+html { color-scheme: light dark; }
+/* The page and every scrolling box inside it: no bar drawn, scrolling untouched. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
 .dark { color-scheme: dark; }
 
 body {

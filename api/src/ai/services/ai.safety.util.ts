@@ -23,3 +23,25 @@ export function parse_review(raw: string, offered: number): { summary: string; v
   }
   return { summary: typeof data.summary === 'string' ? clean_text(data.summary, 260) : '', verdicts: [...verdicts.values()] };
 }
+
+export interface Judgement {
+  readonly n: number;
+  readonly verdict: 'valid' | 'invalid' | 'unsure';
+  readonly confidence: 'high' | 'low';
+  readonly reason: string;
+}
+
+/** Anything unexpected falls to the cautious side: unsure, and not confident. */
+export function parse_judgements(raw: string, offered: number): Judgement[] {
+  const data = JSON.parse(/\{[\s\S]*\}/.exec(raw)?.[0] ?? '') as { verdicts?: unknown };
+  const found = new Map<number, Judgement>();
+  for (const item of Array.isArray(data.verdicts) ? (data.verdicts as Record<string, unknown>[]) : []) {
+    const n = item?.['n'];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > offered) continue;
+    found.set(n, {
+      n, verdict: item['verdict'] === 'valid' || item['verdict'] === 'invalid' ? item['verdict'] : 'unsure',
+      confidence: item['confidence'] === 'high' ? 'high' : 'low', reason: typeof item['reason'] === 'string' ? clean_text(item['reason'], 180) : '',
+    });
+  }
+  return [...found.values()];
+}

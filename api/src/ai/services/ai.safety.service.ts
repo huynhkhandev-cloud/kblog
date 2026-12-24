@@ -6,8 +6,8 @@ import type { Post } from '../../posts/domain/post.domain.js';
 import { AiClient, type ChatMessage } from '../client/ai.client.js';
 import { AI_CONFIG } from '../config/ai.config.tokens.js';
 import type { AiConfig } from '../config/ai.config.js';
-import { activity_safety_prompt, comment_safety_prompt, post_safety_prompt } from './ai.persona.js';
-import { parse_review, type Verdict } from './ai.safety.util.js';
+import { activity_safety_prompt, comment_safety_prompt, post_safety_prompt, report_safety_prompt } from './ai.persona.js';
+import { parse_judgements, parse_review, type Judgement, type Verdict } from './ai.safety.util.js';
 import { clean_text } from './ai.text.util.js';
 
 const POSTS_REVIEWED = 20;
@@ -15,6 +15,8 @@ const EXCERPT_CHARS = 1_200;
 /** One post on its own is read almost whole. */
 const SINGLE_CHARS = 8_000;
 const COMMENTS_REVIEWED = 20;
+const REPORTS_REVIEWED = 10;
+const REPORTED_CHARS = 3_000;
 /** Comments already hidden from this person before suspension is worth suggesting for a minor breach. */
 const REPEAT_AFTER = 2;
 const QUEUE_CAP = 50;
@@ -56,6 +58,18 @@ export interface CommentFinding {
   readonly post: { readonly id: string; readonly title: string; readonly author: Person } | null;
 }
 export interface CommentSafety { readonly name: string; readonly level: Level; readonly summary: string | null; readonly reviewed: readonly string[]; readonly findings: readonly CommentFinding[] }
+
+export interface ReportedItem { readonly type: 'post' | 'comment'; readonly id: string; readonly text: string; readonly author: Person; readonly visible: boolean; readonly version: number }
+export interface ReportReview {
+  readonly id: string;
+  /** Null when the model could not judge this one. */
+  readonly verdict: Judgement['verdict'] | null;
+  readonly confidence: Judgement['confidence'];
+  readonly reason: string;
+  /** Null when the content is gone or no longer public. */
+  readonly target: ReportedItem | null;
+}
+export interface ReportSafety { readonly name: string; readonly reviews: readonly ReportReview[] }
 
 const level_of = (items: readonly { level: 'high' | 'watch' }[]): Level => (items.some((item) => item.level === 'high') ? 'risk' : items.length > 0 ? 'watch' : 'safe');
 
@@ -135,6 +149,33 @@ export class AiSafetyService {
       };
     }));
     return { name: this.config.bot_name, level: level_of(findings), summary: review?.summary || null, reviewed: review ? comments.map((row) => row._id) : [], findings };
+  }
+
+  /** Sets each open report beside what was reported and says whether the content really breaks the rules. */
+  async reports(language: string): Promise<ReportSafety> {
+    const open = (await this.moderation.list_reports({ status: 'open', limit: REPORTS_REVIEWED })).slice(0, REPORTS_REVIEWED);
+    const targets = await Promise.all(open.map((report) => this.reported(report.target_type, report.target_id)));
+    const offered = open.flatMap((report, index) => (targets[index] ? [{ id: report._id, claimed: report.reason, note: report.detail ?? '(none)', content: targets[index]!.text }] : []));
+    const judged = offered.length > 0
+      ? await this.ask(`reports:${language}:${offered.map((item) => item.id).join(',')}:${targets.map((target) => target?.version ?? 0).join(',')}`, report_safety_prompt(offered, language), (raw) => parse_judgements(raw, offered.length))
+      : null;
+    const by_report = new Map((judged ?? []).map((judgement) => [offered[judgement.n - 1]!.id, judgement]));
+    return {
+      name: this.config.bot_name,
+      reviews: open.map((report, index) => {
+        const judgement = by_report.get(report._id);
+        return { id: report._id, verdict: judgement?.verdict ?? null, confidence: judgement?.confidence ?? 'low', reason: judgement?.reason ?? '', target: targets[index] ?? null };
+      }),
+    };
+  }
+
+  private async reported(type: 'post' | 'comment', id: string): Promise<ReportedItem | null> {
+    const found = type === 'post' ? await this.moderation.get_post(id).catch(() => null) : await this.moderation.get_comment(id).catch(() => null);
+    if (!found) return null;
+    const post = 'live' in found ? found : null;
+    const text = post ? `${post.live!.title}. ${post.live!.plain_text}`.slice(0, REPORTED_CHARS) : ((found as { body?: string }).body ?? '');
+    const author = await this.users.find_by_id(found.author_id);
+    return { type, id, text, author: { id: found.author_id, name: author?.display_name ?? 'Unknown' }, visible: found.status === (post ? 'published' : 'visible'), version: found.version };
   }
 
   async period(from: Date, to: Date, language: string): Promise<ActivitySafety> {

@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
+import { useLayoutEffect } from 'react'
 import { can_write, useSession } from '../hooks/useSession'
 import { useSlider } from '../hooks/useSlider'
 import { useTheme } from '../hooks/useTheme'
@@ -17,6 +18,11 @@ export function AppShell() {
   const nav = useSlider<HTMLElement>('a[aria-current="page"]', [pathname, language, profile])
   // Keyed by section, not by full path: saving a new post moves studio/new to studio/:id and must not remount the editor.
   const section = pathname.split('/')[1]
+  // A new page starts at its top; Back and Forward keep what the browser restores.
+  const navigation = useNavigationType()
+  useLayoutEffect(() => {
+    if (navigation === 'PUSH') window.scrollTo(0, 0)
+  }, [pathname, navigation])
 
   return (
     <div className="glass-scope shell">

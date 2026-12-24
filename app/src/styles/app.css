@@ -6,7 +6,9 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { color-scheme: light dark; }
+/* Ktask hides the scrollbar (the ring round the logo shows progress), so short and long pages share one width. */
+html { color-scheme: light dark; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 .dark { color-scheme: dark; }
 
 body {
@@ -194,3 +196,11 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(4px);
   .island-nav { order: 3; max-width: 100%; }
   .brand-name, .tool-name { display: none; }
 }
+
+/* A short page still fills the screen, so the footer never jumps up when the tab changes. */
+.shell-main { min-height: 100dvh; }
+
+/* Locked viewport: no pinch or double-tap zoom, no sideways drag, no rubber-banding past the ends.
+   touch-action is what iOS Safari honours; it ignores user-scalable=no. */
+html { overflow-x: clip; }
+html, body { overscroll-behavior: none; touch-action: pan-x pan-y; }

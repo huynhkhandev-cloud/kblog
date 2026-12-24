@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { PostFeed } from '../components/PostFeed'
 import { useAsync } from '../hooks/useAsync'
 import { usePaged } from '../hooks/usePaged'
-import { api } from '../lib/api.client'
+import { api, seed_key } from '../lib/api.client'
 import type { Page, PostCard, Term } from '../lib/api.types'
 
 const FILTERS = ['category_id', 'tag_id', 'author_id'] as const
@@ -30,10 +30,11 @@ export function SearchPage() {
     return () => clearTimeout(timer)
   }, [text, q, set_params])
 
-  const categories = useAsync((signal) => api.get<Page<Term>>('/public/terms', { kind: 'category', limit: 50 }, signal), [])
+  const categories = useAsync((signal) => api.get<Page<Term>>('/public/terms', { kind: 'category', limit: 50 }, signal), [], seed_key('/public/terms', { kind: 'category', limit: 50 }))
   const feed = usePaged(
     (cursor, signal) => api.get<Page<PostCard>>('/public/posts', { q: q || undefined, category_id, tag_id, author_id, cursor }, signal),
     [q, category_id, tag_id, author_id],
+    seed_key('/public/posts', { q: q || undefined, category_id, tag_id, author_id }),
   )
 
   const active = FILTERS.filter((name) => params.get(name))

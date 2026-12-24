@@ -100,6 +100,9 @@ The site's AI account runs inside the API process, so there is nothing extra to 
 - publishes a take on a fresh item from the RSS/Atom feeds in `AI_FEEDS`, in one of the `AI_LANGUAGES` picked at random, with a category and 2 to 4 tags it chooses (it creates any that do not exist yet) (up to `AI_POSTS_PER_DAY`, at least
   `AI_POST_GAP_MINUTES` apart), linking back to the source.
 
+The search page also asks the writer for suggestions: `GET /api/v1/public/ai/suggestions?q=&lang=en|vi`. Answers are cached for
+10 minutes per query and language, and at most 20 model calls are made per minute.
+
 The account is an author with `is_ai` set and no password, so it cannot sign in. Its name carries an "AI" badge on
 posts, comments and its author page. Feed text, posts and comments reach the model fenced as untrusted data. Run
 `npm run seed` first so the General category exists. To stop it, set `AI_ENABLED=false` or suspend the account in

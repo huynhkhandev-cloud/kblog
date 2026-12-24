@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { Lens, type LensItem } from '../components/home/Lens'
 import { Icon } from '../components/Icon'
+import { KatiPicks } from '../components/search/KatiPicks'
 import { SearchResult } from '../components/search/SearchResult'
 import { ErrorNotice } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
@@ -104,6 +105,8 @@ export function SearchPage() {
         {filtered && <button type="button" className="btn btn-ghost btn-small" onClick={() => { set_text(''); set_params({}, { replace: true }) }}>{t('search.reset')}</button>}
       </div>
 
+      <div className="search-body">
+      <div className="search-main">
       <p className="search-count muted" aria-live="polite">{busy ? t('search.searching') : t('search.count', { n: feed.items.length })}</p>
       {feed.error && <ErrorNotice error={feed.error} retry={feed.retry} />}
 
@@ -121,6 +124,9 @@ export function SearchPage() {
         </div>
       )}
       {feed.has_more && <p className="more"><button type="button" className="btn btn-ghost" onClick={feed.load_more} disabled={feed.loading}>{feed.loading ? t('action.loading') : t('action.load_more')}</button></p>}
+      </div>
+      <KatiPicks query={q} on_search={(term) => { set_text(term); patch('q', term); input.current?.focus() }} />
+      </div>
     </div>
   )
 }

@@ -31,7 +31,6 @@ export function HomePage() {
         </div>
       </section>
       {categories.data && categories.data.items.length > 0 && <Ticker items={categories.data.items} />}
-      <div className="banner" aria-hidden="true"><div className="banner-track"><span>read loud ✦ write louder ✦ argue politely ✦ </span><span>read loud ✦ write louder ✦ argue politely ✦ </span></div></div>
       <div className="section-title"><h2>Latest</h2><small>fresh off the press</small></div>
       <PostFeed {...feed} empty="No published posts yet." />
     </div>

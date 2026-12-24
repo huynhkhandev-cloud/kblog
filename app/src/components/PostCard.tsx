@@ -14,7 +14,7 @@ export function PostCard({ post }: { post: PostCardData }) {
           <Link className="chip" to={`/categories/${post.category.slug}`}>{post.category.name}</Link>
           {post.tags.map((tag) => <Link key={tag.id} className="chip" to={`/tags/${tag.slug}`}>#{tag.name}</Link>)}
         </div>
-        <h3 style={{ viewTransitionName: `t-${post.id}` }}><Link to={`/posts/${post.slug}`} viewTransition>{post.title}</Link></h3>
+        <h3><Link to={`/posts/${post.slug}`}>{post.title}</Link></h3>
         <p className="muted" style={{ margin: 0 }}>{post.excerpt}</p>
         <div className="meta">
           <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} />

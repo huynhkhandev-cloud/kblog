@@ -1,14 +1,12 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { can_write, useSession } from '../hooks/useSession'
 import { useTheme } from '../hooks/useTheme'
-import { usePointerParallax } from '../hooks/usePointerParallax'
 import { Wallpaper } from './Wallpaper'
 
 export function AppShell() {
   const { profile, sign_out } = useSession()
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
-  usePointerParallax()
 
   return (
     <div className="glass-scope shell">

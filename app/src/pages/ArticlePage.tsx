@@ -33,7 +33,7 @@ export function ArticlePage() {
           <Link className="chip" to={`/categories/${post.category.slug}`}>{post.category.name}</Link>
           {post.tags.map((tag) => <Link key={tag.id} className="chip" to={`/tags/${tag.slug}`}>#{tag.name}</Link>)}
         </div>
-        <h1 style={{ marginTop: 12, viewTransitionName: `t-${post.id}` }}>{post.title}</h1>
+        <h1 style={{ marginTop: 12 }}>{post.title}</h1>
         <div className="meta" style={{ marginBottom: 16 }}>
           <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} />
           <time dateTime={post.published_at}>Published {format_date(post.published_at)}</time>

@@ -16,9 +16,8 @@ export function AppShell() {
     <div className="glass-scope shell">
       <Wallpaper />
       <a className="sr-only skip-link" href="#main">{t('nav.skip')}</a>
-      <header className="topbar">
-        {/* The glass is its own layer: backdrop-filter on the header would trap the fixed mobile dock inside it. */}
-        <span className="topbar-glass lg lg-strong" aria-hidden="true" />
+      <header className="menubar">
+        <div className="island lg lg-strong">
         <Link className="brand" to="/" aria-label={t('nav.home')}>
           <span className="brand-mark">
             {/* How far down the page you are; the scrollbar is not the place to look. */}
@@ -28,6 +27,8 @@ export function AppShell() {
           <span className="brand-name">kbo<b>g</b></span>
         </Link>
 
+        </div>
+        <div className="island island-nav lg lg-strong">
         <nav className="nav" aria-label={t('nav.main')}>
           <NavLink to="/" end><Icon name="clock" /><span>{t('nav.latest')}</span></NavLink>
           <NavLink to="/search"><Icon name="search" /><span>{t('nav.search')}</span></NavLink>
@@ -36,7 +37,8 @@ export function AppShell() {
           {can_write(profile) && <NavLink to="/studio"><Icon name="pen" /><span>{t('nav.my_posts')}</span></NavLink>}
         </nav>
 
-        <div className="tools">
+        </div>
+        <div className="island lg lg-strong">
           <Switcher label={t('language.label')} value={language} on_change={set_language} options={LANGUAGES.map((item) => ({ value: item.code, label: item.name, content: <span className="switcher-text">{item.short}</span> }))} />
           <Switcher label={t('theme.label')} value={theme} on_change={set_theme} options={[
             { value: 'light', label: t('theme.to_light'), content: <Icon name="sun" size={17} /> },

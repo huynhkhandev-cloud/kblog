@@ -1,15 +1,15 @@
-import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { Icon, type IconName } from '../components/Icon'
+import { Icon } from '../components/Icon'
 import { ErrorNotice } from '../components/State'
-import { useAsync, type AsyncState } from '../hooks/useAsync'
+import { useAsync } from '../hooks/useAsync'
 import { useSession } from '../hooks/useSession'
 import { api } from '../lib/api.client'
 import type { AuditEvent, Day, Page, Report, StaffComment, StaffPostRow } from '../lib/api.types'
 import '../styles/home.css'
 
 const WEEK = 7
-const PREVIEW = 3
+const PREVIEW = 4
 const day_ago = (n: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10) }
 const when = (value: string) => new Date(value).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const greeting = () => { const hour = new Date().getHours(); return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening' }
@@ -23,7 +23,10 @@ const METRICS = [
   { key: 'reports', label: 'Reports', icon: 'flag', color: '#e5a00d' },
 ] as const
 
-/** What needs a decision, how the week went and what staff did last. */
+const short_day = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
+
+/** What needs a decision, how the week went and what happened last. */
 export function HomePage() {
   const { profile } = useSession()
   const admin = profile?.role === 'admin'
@@ -33,88 +36,111 @@ export function HomePage() {
   const activity = useAsync((signal) => api.get<{ days: Day[] }>('/console/analytics', { from: day_ago(WEEK * 2 - 1), to: day_ago(0) }, signal), [], true)
   const audit = useAsync((signal) => (admin ? api.get<Page<AuditEvent>>('/console/audit', {}, signal) : Promise.resolve(undefined)), [admin], true)
 
+  const [queue, set_queue] = useState<'reports' | 'comments'>('reports')
+  const [metric, set_metric] = useState<(typeof METRICS)[number]['key']>('signups')
+
   const days = [...(activity.data?.days ?? [])].sort((a, b) => a.day.localeCompare(b.day))
-  const waiting = (reports.data?.items.length ?? 0) + (comments.data?.items.length ?? 0)
+  const open = reports.data?.items.length ?? 0
+  const pending = comments.data?.items.length ?? 0
+  const waiting = open + pending
   const ready = Boolean(reports.data && comments.data)
+  const clear = ready && waiting === 0
+  const more = Boolean(reports.data?.next_cursor || comments.data?.next_cursor)
   const failed = [reports, comments, posts, activity, audit].find((state) => state.error)
+  const shown = METRICS.find((entry) => entry.key === metric) ?? METRICS[0]
+  const values = days.map((day) => day[metric])
+  const peak = Math.max(1, ...values)
 
   return (
     <div className="home">
-      <header className="home-hero">
-        <p>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1>{greeting()}, {profile?.display_name.split(' ').at(-1)}</h1>
-        <p className="home-state" data-clear={ready && waiting === 0 ? '' : undefined}>
-          <Icon name={ready && waiting === 0 ? 'check' : 'flag'} size={17} />
-          {!ready ? 'Checking the queues…' : waiting === 0 ? 'Nothing is waiting for you.' : `${total(reports.data)} open ${total(reports.data) === '1' ? 'report' : 'reports'} and ${total(comments.data)} ${total(comments.data) === '1' ? 'comment' : 'comments'} to review.`}
-        </p>
-      </header>
-
       {failed?.error && <ErrorNotice error={failed.error} retry={failed.reload} />}
 
-      <section className="home-queues" aria-label="Queues">
-        <Queue icon="flag" title="Open reports" to="/reports" state={reports} empty="No open reports." row={(report) => <li key={report.id}><strong>{report.reason}</strong><span>{report.target_type} · {when(report.created_at)}</span></li>} />
-        <Queue icon="comment" title="Comments to review" to="/comments" state={comments} empty="The comment queue is clear." row={(comment) => <li key={comment.id}><strong>{comment.body}</strong><span>{comment.author.display_name} · {when(comment.created_at)}</span></li>} />
-        <Queue icon="posts" title="Latest posts" to="/posts" state={posts} empty="Nothing published yet." row={(post) => <li key={post.card.id}><Link to={`/posts/${post.card.id}`}>{post.card.title}</Link><span>{post.card.author.display_name} · {when(post.card.published_at)}</span></li>} />
+      <section className="deck" aria-labelledby="deck-title">
+        <div>
+          <p>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 id="deck-title">{greeting()},<br />{profile?.display_name.split(' ').at(-1)}.</h1>
+          <p>{!ready ? 'Checking the queues…' : clear ? 'Nothing is waiting for you.' : 'Some things need a decision.'}</p>
+          {ready && !clear && <Link className="btn btn-primary" to={open ? '/reports' : '/comments'}>Start reviewing<Icon name="arrow" size={18} /></Link>}
+        </div>
+        <div className="dial" data-clear={clear ? '' : undefined} style={{ '--share': waiting ? `${(open / waiting) * 360}deg` : '0deg' } as React.CSSProperties}>
+          <span>
+            {clear ? <Icon name="check" size={54} /> : <strong>{ready ? `${waiting}${more ? '+' : ''}` : '…'}</strong>}
+            <small>{clear ? 'All clear' : 'waiting'}</small>
+          </span>
+        </div>
+        <ul className="deck-legend">
+          <li><Link to="/reports"><i style={{ background: '#ff6a1a' }} />Open reports<b>{total(reports.data)}</b></Link></li>
+          <li><Link to="/comments"><i style={{ background: '#2fd0bd' }} />Comments to review<b>{total(comments.data)}</b></Link></li>
+        </ul>
       </section>
 
-      <section className="home-metrics" aria-label="This week compared with the week before">
-        {METRICS.map((metric) => <Metric key={metric.key} label={metric.label} icon={metric.icon} color={metric.color} values={days.map((day) => day[metric.key])} />)}
-      </section>
-
-      <div className="home-bottom">
-        {admin && (
-          <section className="home-box lg lg-strong">
-            <header><h2><Icon name="clock" />Recent staff actions</h2><Link to="/audit">Audit log<Icon name="arrow" size={15} /></Link></header>
-            {audit.data?.items.length === 0 && <p className="muted">Nothing recorded yet.</p>}
-            <ol className="timeline">
-              {audit.data?.items.slice(0, 6).map((event) => <li key={event.id}><strong>{event.action.replaceAll(/[._]/g, ' ')}</strong><span>{event.reason || event.target_type} · {when(event.created_at)}</span></li>)}
-            </ol>
-          </section>
-        )}
-        <section className="home-box lg lg-strong">
-          <header><h2><Icon name="arrow" />Shortcuts</h2></header>
-          <div className="shortcuts">
-            <Shortcut to="/activity" icon="chart" label="Daily activity" />
-            {admin && <Shortcut to="/users" icon="users" label="Manage users" />}
-            {admin && <Shortcut to="/taxonomy/categories" icon="folder" label="Categories" />}
-            {admin && <Shortcut to="/taxonomy/tags" icon="tag" label="Tags" />}
-            {admin && <Shortcut to="/settings" icon="gear" label="Site settings" />}
+      <section className="inbox lg lg-strong" aria-labelledby="inbox-title">
+        <header>
+          <h2 id="inbox-title">Next up</h2>
+          <div className="seg" role="group" aria-label="Queue">
+            <button type="button" aria-pressed={queue === 'reports'} onClick={() => set_queue('reports')}>Reports</button>
+            <button type="button" aria-pressed={queue === 'comments'} onClick={() => set_queue('comments')}>Comments</button>
           </div>
+        </header>
+        <ul>
+          {queue === 'reports' && reports.data?.items.slice(0, PREVIEW).map((report) => (
+            <li key={report.id}><Link to="/reports"><span className="tile" style={{ background: '#ff4b0b' }}><Icon name="flag" size={18} /></span><span><strong>{report.reason}</strong><small>Reported {report.target_type} · {when(report.created_at)}</small></span><Icon name="arrow" size={16} /></Link></li>
+          ))}
+          {queue === 'comments' && comments.data?.items.slice(0, PREVIEW).map((comment) => (
+            <li key={comment.id}><Link to="/comments"><span className="tile" style={{ background: '#0f9d8a' }}>{comment.author.display_name.charAt(0).toUpperCase()}</span><span><strong>{comment.body}</strong><small>{comment.author.display_name} · {when(comment.created_at)}</small></span><Icon name="arrow" size={16} /></Link></li>
+          ))}
+        </ul>
+        {(queue === 'reports' ? reports : comments).data?.items.length === 0 && (
+          <div className="inbox-empty"><span><Icon name="check" size={30} /></span><p>{queue === 'reports' ? 'No open reports.' : 'The comment queue is clear.'}</p></div>
+        )}
+      </section>
+
+      <section className="pulse lg lg-strong" aria-labelledby="pulse-title" style={{ '--tone': shown.color } as React.CSSProperties}>
+        <header><h2 id="pulse-title">Last 14 days</h2><Link to="/activity">Full table<Icon name="arrow" size={15} /></Link></header>
+        <div className="pulse-tabs" role="group" aria-label="Measure">
+          {METRICS.map((entry) => {
+            const series = days.map((day) => day[entry.key])
+            const now = sum(series.slice(-WEEK))
+            const change = now - sum(series.slice(0, -WEEK))
+            return (
+              <button key={entry.key} type="button" aria-pressed={metric === entry.key} onClick={() => set_metric(entry.key)} style={{ '--tone': entry.color } as React.CSSProperties}>
+                <span><Icon name={entry.icon} size={16} />{entry.label}</span>
+                <strong>{days.length ? now : '…'}</strong>
+                <small>{change === 0 ? 'no change' : `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}`} this week</small>
+              </button>
+            )
+          })}
+        </div>
+        <ol className="bars" aria-label={`${shown.label} per day`}>
+          {days.map((day, index) => (
+            <li key={day.day} data-week={index >= days.length - WEEK ? '' : undefined} title={`${short_day(day.day)}: ${day[metric]}`}>
+              <b>{day[metric]}</b>
+              <i style={{ height: `${(day[metric] / peak) * 100}%` }} />
+              <small>{Number(day.day.slice(-2))}</small>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="shelf lg lg-strong" aria-labelledby="shelf-title">
+        <header><h2 id="shelf-title">Fresh on kbog</h2><Link to="/posts">All posts<Icon name="arrow" size={15} /></Link></header>
+        {posts.data?.items.length === 0 && <p className="muted">Nothing published yet.</p>}
+        <ul>
+          {posts.data?.items.slice(0, PREVIEW).map((post, index) => (
+            <li key={post.card.id}><Link to={`/posts/${post.card.id}`}><span className="tile" style={{ background: METRICS[index % METRICS.length]!.color }}>{post.card.title.charAt(0).toUpperCase()}</span><span><strong>{post.card.title}</strong><small>{post.card.author.display_name} · {when(post.card.published_at)}</small></span></Link></li>
+          ))}
+        </ul>
+      </section>
+
+      {admin && (
+        <section className="log lg lg-strong" aria-labelledby="log-title">
+          <header><h2 id="log-title">Staff trail</h2><Link to="/audit">Audit log<Icon name="arrow" size={15} /></Link></header>
+          {audit.data?.items.length === 0 && <p className="muted">Nothing recorded yet.</p>}
+          <ol>
+            {audit.data?.items.slice(0, 5).map((event) => <li key={event.id}><strong>{event.action.replaceAll(/[._]/g, ' ')}</strong><small>{event.reason || event.target_type} · {when(event.created_at)}</small></li>)}
+          </ol>
         </section>
-      </div>
+      )}
     </div>
   )
-}
-
-function Queue<T>({ icon, title, to, state, empty, row }: { icon: IconName; title: string; to: string; state: AsyncState<Page<T>>; empty: string; row: (item: T) => ReactNode }) {
-  return (
-    <article className="home-box lg lg-strong">
-      <header><h2><Icon name={icon} />{title}</h2><b className="count">{total(state.data)}</b></header>
-      {!state.data && state.loading && <div className="skeleton" />}
-      {state.data?.items.length === 0 && <p className="muted">{empty}</p>}
-      <ul>{state.data?.items.slice(0, PREVIEW).map(row)}</ul>
-      <Link className="more" to={to}>Open<Icon name="arrow" size={15} /></Link>
-    </article>
-  )
-}
-
-/** One number for the last seven days, its change from the seven before, and fourteen days of shape. */
-function Metric({ label, icon, color, values }: { label: string; icon: IconName; color: string; values: number[] }) {
-  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
-  const now = sum(values.slice(-WEEK))
-  const change = now - sum(values.slice(0, -WEEK))
-  const top = Math.max(1, ...values)
-  const points = values.map((value, index) => `${(index * 200) / Math.max(1, values.length - 1)},${38 - (value / top) * 34}`).join(' ')
-  return (
-    <div className="metric lg lg-strong" style={{ '--tone': color } as React.CSSProperties}>
-      <p><span><Icon name={icon} size={17} /></span>{label}</p>
-      <strong>{values.length ? now : '…'}</strong>
-      <small>{change === 0 ? 'Same as the week before' : `${change > 0 ? '▲' : '▼'} ${Math.abs(change)} from the week before`}</small>
-      <svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">{values.length > 1 && <><polygon points={`0,40 ${points} 200,40`} /><polyline points={points} /></>}</svg>
-    </div>
-  )
-}
-
-function Shortcut({ to, icon, label }: { to: string; icon: IconName; label: string }) {
-  return <Link to={to}><Icon name={icon} />{label}</Link>
 }

@@ -20,7 +20,7 @@ export function PostFeed({ items, loading, error, has_more, load_more, retry, em
   if (items.length === 0) return <Empty>{empty}</Empty>
   return (
     <div className="stack">
-      <div className="grid-cards">{items.map((post) => <PostCard key={post.id} post={post} />)}</div>
+      <div className="grid-cards bento">{items.map((post) => <PostCard key={post.id} post={post} />)}</div>
       <p className="sr-only" aria-live="polite">{items.length} articles loaded</p>
       {error && <ErrorNotice error={error} retry={retry} />}
       {has_more && <button type="button" className="btn btn-ghost" onClick={load_more} disabled={loading}>{loading ? 'Loading…' : 'Load more'}</button>}

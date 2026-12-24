@@ -1,11 +1,10 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { PostCard } from '../../lib/api.types'
+import { hue_of } from '../../lib/hue'
 import { useI18n } from '../../lib/i18n'
 import { AiBadge } from '../AiBadge'
 import { Icon } from '../Icon'
-
-const hue_of = (text: string): number => [...text].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7)
 
 /** Marks the searched words. Text nodes only, so nothing typed can become markup. */
 function Highlight({ text, query }: { text: string; query: string }) {

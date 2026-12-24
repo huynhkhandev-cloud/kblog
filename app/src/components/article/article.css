@@ -1,0 +1,81 @@
+/* One sheet of glass for the story, a dock of tools beside it, the conversation below. */
+.reader { display: grid; grid-template-columns: 64px minmax(0, 760px) 64px; justify-content: center; gap: 20px; align-items: start; }
+.reader-main { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; min-width: 0; }
+.sheet { padding: clamp(22px, 1rem + 4vw, 60px); border-radius: 40px; overflow: hidden; }
+/* A wash of the category's colour behind the headline. */
+.sheet::before { content: ''; position: absolute; inset: 0 0 auto; height: 280px; background: radial-gradient(70% 100% at 18% 0, hsl(var(--hue) 85% 58% / 0.2), transparent 70%); pointer-events: none; }
+.sheet { position: relative; }
+.sheet-head { position: relative; display: grid; gap: 18px; margin-bottom: 30px; }
+.kicker { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+.kicker::before { content: ''; width: 22px; height: 4px; border-radius: 4px; background: hsl(var(--hue) 75% 48%); }
+.sheet h1 { margin: 0; font-size: clamp(2rem, 1.3rem + 3vw, 3.4rem); line-height: 1.12; letter-spacing: -0.045em; text-wrap: balance; }
+.post-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-block: 16px; border-block: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.post-byline > div:nth-of-type(1) { flex: 1; min-width: 180px; }
+.post-byline p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-weight: 700; }
+.post-byline p.muted { font-weight: 500; font-size: 0.86rem; }
+.post-byline .btn { min-height: 38px; }
+.avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; font-weight: 800; background: linear-gradient(180deg, hsl(var(--hue) 70% 45%), hsl(var(--hue) 72% 32%)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.reader .prose { font-size: 1.14rem; line-height: 1.8; }
+.reader .prose > p { text-wrap: pretty; }
+.reader .prose > p:first-child { font-size: 1.28rem; line-height: 1.65; font-weight: 500; }
+.sheet-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 30px; }
+
+.read-dock { position: sticky; top: 100px; display: grid; justify-items: center; z-index: 5; }
+.dock-bar { display: grid; gap: 4px; padding: 8px; border-radius: 999px; }
+.dock-button { display: grid; place-items: center; align-content: center; gap: 1px; width: 48px; min-height: 48px; padding: 4px 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background 0.2s, color 0.2s, scale 0.15s; }
+.dock-button small { font-size: 0.72rem; font-weight: 800; line-height: 1; }
+.dock-button:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.dock-button:active { scale: 0.92; }
+.dock-button[aria-pressed='true'] { background: var(--cta, #d63a00); color: #fff; }
+.dock-button[aria-pressed='true'] svg { fill: currentColor; }
+.dock-note { position: absolute; top: 100%; left: 0; margin: 8px 0 0; width: max-content; max-width: 220px; padding: 8px 12px; border-radius: 14px; background: var(--surface); box-shadow: 0 10px 30px -12px rgb(30 41 82 / 0.4); font-size: 0.84rem; font-weight: 600; }
+.dock-note:empty { display: none; }
+
+.talk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; scroll-margin-top: 96px; }
+.talk h2, .next h2 { margin: 0; font-size: 1.5rem; letter-spacing: -0.03em; }
+.composer { display: grid; gap: 8px; padding: 14px; border-radius: 28px; }
+.composer:focus-within { outline: 4px solid color-mix(in srgb, var(--accent) 16%, transparent); }
+.composer textarea { min-height: 76px; resize: vertical; border: 0; background: none; color: var(--text); font: inherit; outline: none; padding: 6px 8px; }
+.composer-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 0.8rem; padding-left: 8px; }
+.talk-invite { display: grid; justify-items: center; margin: 0; padding: 18px; border-radius: 28px; }
+.talk-empty { margin: 0; text-align: center; }
+.thread { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.comment-row { display: flex; align-items: flex-start; gap: 10px; }
+.comment-row .avatar { width: 38px; height: 38px; font-size: 0.9rem; }
+.bubble { min-width: 0; padding: 12px 16px; border-radius: 6px 22px 22px 22px; background: color-mix(in srgb, var(--surface) 78%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent); }
+.comment-row[data-ai] .bubble { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.bubble .meta { margin: 0; }
+.bubble p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble-delete { margin-top: 6px; padding: 4px 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.bubble-delete:hover { color: var(--accent-strong); }
+
+.next { display: grid; gap: 14px; }
+.next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.next-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px; border-radius: 28px; text-decoration: none; transition: translate 0.2s; }
+.next-card:hover { translate: 0 -3px; }
+.next-tile { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 22px; object-fit: cover; color: #fff; font-size: 2rem; font-weight: 800; background: linear-gradient(160deg, hsl(var(--hue) 78% 48%), hsl(var(--hue) 80% 30%)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.next-text { display: grid; gap: 4px; min-width: 0; }
+.next-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.next-card strong { font-size: 1.1rem; line-height: 1.3; letter-spacing: -0.02em; }
+.next-excerpt { font-size: 0.88rem; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.next-go { color: var(--accent); transition: translate 0.2s; }
+.next-card:hover .next-go { translate: 4px 0; }
+@media (max-width: 560px) { .next-tile { width: 64px; height: 64px; font-size: 1.4rem; } .next-go, .next-excerpt { display: none; } .next-card { grid-template-columns: auto minmax(0, 1fr); } }
+
+/* Name tags for the dock's icons, shown on hover and keyboard focus. */
+.dock-button { position: relative; }
+.dock-button::after { content: attr(data-tip); position: absolute; left: calc(100% + 14px); top: 50%; translate: -6px -50%; padding: 6px 12px; border-radius: 999px; background: var(--text); color: var(--app-bg); font-size: 0.78rem; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s, translate 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.dock-button:hover::after, .dock-button:focus-visible::after { opacity: 1; translate: 0 -50%; }
+
+@media (max-width: 920px) {
+  .reader { grid-template-columns: minmax(0, 1fr); }
+  .reader-main { grid-row: 1; }
+  /* The dock follows the thumb: stuck to the bottom of the screen while reading. */
+  .read-dock { grid-row: 2; position: sticky; top: auto; bottom: 12px; }
+  .dock-bar { display: flex; }
+  .dock-button::after { left: 50%; top: auto; bottom: calc(100% + 12px); translate: -50% 6px; }
+  .dock-button:hover::after, .dock-button:focus-visible::after { translate: -50% 0; }
+  @media (hover: none) { .dock-button::after { display: none; } }
+  .dock-note { top: auto; bottom: 100%; left: 50%; translate: -50% 0; margin: 0 0 8px; }
+  .sheet { border-radius: 28px; }
+}

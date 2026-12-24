@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useSession } from '../hooks/useSession'
 import { api, ApiError } from '../lib/api.client'
+import { useI18n } from '../lib/i18n'
 
 /** Follow or unfollow a writer or tag. Visitors are sent to sign in and return to this page. */
 export function FollowButton({ kind, target_id }: { kind: 'author' | 'tag'; target_id: string }) {
   const { profile } = useSession()
+  const { t } = useI18n()
   const location = useLocation()
   const [following, set_following] = useState<boolean>()
   const [busy, set_busy] = useState(false)
@@ -21,7 +23,7 @@ export function FollowButton({ kind, target_id }: { kind: 'author' | 'tag'; targ
     return () => controller.abort()
   }, [profile, kind, target_id])
 
-  if (!profile) return <Link className="btn btn-ghost" to={`/login?next=${encodeURIComponent(location.pathname)}`}>Sign in to follow</Link>
+  if (!profile) return <Link className="btn btn-ghost" to={`/login?next=${encodeURIComponent(location.pathname)}`}>{t('follow.sign_in')}</Link>
 
   const toggle = async () => {
     set_busy(true)
@@ -40,9 +42,9 @@ export function FollowButton({ kind, target_id }: { kind: 'author' | 'tag'; targ
   return (
     <div className="stack">
       <button type="button" className={following ? 'btn btn-ghost' : 'btn btn-primary'} onClick={() => void toggle()} disabled={busy || following === undefined} aria-pressed={following}>
-        {following ? 'Following' : 'Follow'}
+        {t(following ? 'follow.on' : 'follow.off')}
       </button>
-      {error && <span className="field-error" role="alert">{error.code === 'follow_limit' ? <>You follow the maximum of 500. <Link to="/following/manage">Manage follows</Link></> : error.message}</span>}
+      {error && <span className="field-error" role="alert">{error.code === 'follow_limit' ? <>{t('follow.limit')} <Link to="/following/manage">{t('follow.manage')}</Link></> : error.message}</span>}
     </div>
   )
 }

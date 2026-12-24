@@ -150,7 +150,6 @@ form.wide { max-width: none; }
 .skeleton { border-radius: 24px; min-height: 220px; background: linear-gradient(100deg, var(--surface-muted) 30%, var(--surface) 50%, var(--surface-muted) 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
-.article { max-width: 760px; margin-inline: auto; }
 .article-cover { width: 100%; height: auto; border-radius: 24px; margin: 8px 0 24px; background: var(--surface-muted); }
 .prose { font-size: 1.08rem; line-height: 1.75; overflow-wrap: anywhere; }
 .prose h1, .prose h2, .prose h3 { margin-top: 1.6em; }
@@ -161,8 +160,6 @@ form.wide { max-width: none; }
 .prose table { border-collapse: collapse; display: block; overflow-x: auto; }
 .prose th, .prose td { border: 1px solid var(--line); padding: 8px 12px; }
 
-.comment { padding: 14px 0; border-top: 1px solid var(--line); }
-.comment:first-child { border-top: 0; }
 .table-list { display: grid; gap: 8px; }
 .table-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .table-row .grow { flex: 1; min-width: 200px; }

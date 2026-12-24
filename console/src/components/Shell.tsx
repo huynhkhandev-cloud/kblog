@@ -75,7 +75,7 @@ export function Shell() {
         </div>
       </header>
       <main id="main" ref={main} tabIndex={-1} className="app-main"><div><Outlet /></div></main>
-      <KatiChat person={profile.display_name.split(' ').at(-1) ?? ''} />
+      <KatiChat />
     </div>
   )
 }

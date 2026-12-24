@@ -1,8 +1,9 @@
 /* Search as a Spotlight window: one big glass box, filters under it, results in a single sheet. */
 .search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: min(820px, 100%); margin: 0 auto; }
 .search > h1 { margin: 12px 0 4px; text-align: center; font-size: clamp(2.4rem, 1.4rem + 4vw, 4.4rem); letter-spacing: -0.055em; line-height: 1.02; text-wrap: balance; }
-.spot { position: relative; display: flex; align-items: center; gap: 14px; overflow: hidden; height: 72px; padding: 0 16px 0 24px; border-radius: 999px; transition: scale 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-.spot:focus-within { scale: 1.015; outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
+.spot-card { width: min(820px, 100%); justify-self: center; border-radius: 34px; transition: outline-color 0.2s; outline: 4px solid transparent; }
+.spot-card:focus-within { outline-color: color-mix(in srgb, var(--accent) 16%, transparent); }
+.spot { position: relative; display: flex; align-items: center; gap: 14px; overflow: hidden; height: 66px; padding: 0 14px 0 24px; border-bottom: 1px solid color-mix(in srgb, var(--text) 9%, transparent); }
 .spot-icon { color: var(--accent); }
 .spot input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: 1.25rem; font-weight: 600; outline: none; }
 .spot input::-webkit-search-cancel-button { display: none; }
@@ -13,7 +14,8 @@
 .spot-progress[data-busy] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) { .spot-progress[data-busy] { animation: sweep 1s ease-in-out infinite; } }
 @keyframes sweep { from { translate: -100% 0; } to { translate: 320% 0; } }
-.search-filters { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; min-width: 0; }
+.search-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: 10px 12px; }
+.search-filters .lg-track { background: none; box-shadow: none; border: 0; }
 .search-filters .chip { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 0.85rem; min-height: 36px; }
 .search-count { margin: 4px 6px 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 
@@ -40,7 +42,7 @@
 .search-empty h2, .search-empty p { margin: 0; }
 .search-empty-mark { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 8px; border-radius: 28%; background: var(--accent-soft); color: var(--accent-strong); rotate: -8deg; }
 @media (max-width: 560px) {
-  .spot { height: 60px; padding-left: 18px; }
+  .spot { height: 58px; padding-left: 18px; }
   .spot input { font-size: 1.05rem; }
   .spot kbd, .result-go { display: none; }
   .result { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 12px; }
@@ -49,7 +51,6 @@
 
 /* Results on the left, Kati on the right. */
 .search { width: min(1040px, 100%); }
-.spot, .search-filters { width: min(820px, 100%); justify-self: center; }
 .search-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .search-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 @media (min-width: 920px) { .search-body:has(.kati) { grid-template-columns: minmax(0, 1fr) 330px; } .kati { position: sticky; top: 92px; margin-top: 30px; } }
@@ -71,3 +72,4 @@
 .kati-label { flex-basis: 100%; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
 .kati-terms .chip { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 0.85rem; min-height: 36px; }
 .kati-ghost { height: 58px; border-radius: 18px; }
+.kati-ask { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

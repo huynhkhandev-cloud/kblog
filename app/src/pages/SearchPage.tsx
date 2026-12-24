@@ -13,7 +13,6 @@ import { useI18n } from '../lib/i18n'
 import { smooth } from '../lib/transition'
 import '../components/search/search.css'
 
-const FILTERS = ['q', 'category_id', 'tag_id', 'author_id'] as const
 const TYPING_DELAY_MS = 300
 
 export function SearchPage() {
@@ -80,14 +79,16 @@ export function SearchPage() {
   }
 
   const chips = [tag_id && ('tag_id' as const), author_id && ('author_id' as const)].filter((name): name is 'tag_id' | 'author_id' => Boolean(name))
-  const filtered = FILTERS.some((name) => params.get(name))
+  // The box has its own clear button, so this is only for the filters under it.
+  const filtered = Boolean(category_id || tag_id || author_id)
   const busy = feed.loading || text.trim() !== q
 
   return (
     <div className="search" onKeyDown={walk}>
       <h1>{t('search.title_a')} <span className="app-ink">{t('search.title_ink')}</span></h1>
 
-      <form className="spot lg lg-strong" role="search" onSubmit={(event) => { event.preventDefault(); patch('q', text.trim() || undefined) }}>
+      <div className="spot-card lg lg-strong">
+      <form className="spot" role="search" onSubmit={(event) => { event.preventDefault(); patch('q', text.trim() || undefined) }}>
         <Icon name="search" size={24} className="icon spot-icon" />
         <label className="sr-only" htmlFor="q">{t('search.label')}</label>
         <input ref={input} id="q" type="search" autoComplete="off" autoFocus value={text} placeholder={t('search.placeholder')} onChange={(event) => set_text(event.target.value)} />
@@ -102,7 +103,8 @@ export function SearchPage() {
         {chips.map((name) => (
           <button key={name} type="button" className="chip" onClick={() => patch(name, undefined)}>{t(name === 'tag_id' ? 'search.chip_tag' : 'search.chip_author')}<Icon name="cross" size={13} /></button>
         ))}
-        {filtered && <button type="button" className="btn btn-ghost btn-small" onClick={() => { set_text(''); set_params({}, { replace: true }) }}>{t('search.reset')}</button>}
+        {filtered && <button type="button" className="btn btn-ghost btn-small" onClick={() => set_params(q ? { q } : {}, { replace: true })}>{t('search.reset')}</button>}
+      </div>
       </div>
 
       <div className="search-body">

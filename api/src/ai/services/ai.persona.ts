@@ -49,7 +49,7 @@ export function suggest_prompt(query: string, language: string, candidates: read
   const listed = candidates.map((post, index) => `${index + 1}. ${post.title} — ${post.excerpt}`).join('\n');
   return [
     { role: 'system', content: GROUND_RULES },
-    { role: 'user', content: `A reader is on the search page${query ? ' and typed the words below' : ' and has not typed anything yet'}. Recommend up to 3 of the numbered posts, the best match first, and up to 5 search terms.
+    { role: 'user', content: `A reader is on the search page${query ? ' and typed the words below' : ' and is just browsing (do not comment on the empty search box)'}. Recommend up to 3 of the numbered posts, the best match first, and up to 5 search terms.
 Write "intro" (one short, playful sentence) and each "reason" (at most 120 characters) in ${language}.
 Each search term is one or two words copied exactly from a title or excerpt below, so that searching it finds something.
 If nothing fits what the reader typed, say so in "intro" and recommend the most fun posts instead. Do not invent posts.

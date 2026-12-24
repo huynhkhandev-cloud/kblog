@@ -65,12 +65,12 @@
 
 .cover { display: grid; gap: 8px; }
 .cover input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.cover-drop { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 170px; padding: 20px; border-radius: 28px; text-align: center; cursor: pointer; box-shadow: inset 0 0 0 6px rgb(255 255 255 / 0.45);
-  background: radial-gradient(60% 90% at 88% 40%, rgb(255 138 61 / 0.45), transparent 70%), radial-gradient(60% 100% at 12% 80%, rgb(20 184 166 / 0.4), transparent 70%), linear-gradient(120deg, rgb(147 197 253 / 0.35), rgb(255 255 255 / 0.25)); }
-.cover-drop > .icon { width: 38px; height: 38px; }
+.cover-drop { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 170px; padding: 20px; border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 28px; text-align: center; cursor: pointer;
+  background: linear-gradient(120deg, color-mix(in srgb, #93c5fd 18%, var(--surface)), color-mix(in srgb, var(--surface) 94%, transparent) 45%, color-mix(in srgb, #ff8a3d 16%, var(--surface))); box-shadow: 0 18px 40px -28px rgb(30 41 82 / 0.5); }
+.cover-drop > .icon { width: 38px; height: 38px; color: var(--accent); }
 .cover-drop span { display: grid; }
 .cover-drop small { color: var(--text-muted); }
-.cover-drop:hover, .cover[data-over] .cover-drop { box-shadow: inset 0 0 0 3px var(--accent); }
+.cover-drop:hover, .cover[data-over] .cover-drop { border-color: var(--accent); }
 .cover-drop:focus-within, .cover-action:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cover figure { position: relative; margin: 0; min-height: 120px; }
 .cover img { display: block; width: 100%; max-height: 360px; object-fit: cover; border-radius: 28px; }
@@ -102,3 +102,5 @@
 .full-preview { display: grid; gap: 14px; padding: 20px; }
 .full-preview h1 { margin: 0; font-size: 1.7rem; }
 .full-preview img { max-width: 100%; border-radius: 18px; }
+.studio-actions .btn-ghost { background: var(--surface); }
+.studio-actions .btn:disabled { opacity: 1; background: var(--surface-muted); color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--line); }

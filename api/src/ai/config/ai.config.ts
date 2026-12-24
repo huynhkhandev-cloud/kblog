@@ -7,6 +7,7 @@ export interface AiConfig {
   readonly bot_email: string;
   readonly bot_name: string;
   readonly feeds: readonly string[];
+  readonly languages: readonly string[];
   readonly posts_per_day: number;
   readonly post_gap_minutes: number;
   readonly comments_per_day: number;
@@ -42,11 +43,13 @@ export function load_ai_config(env: Env = process.env): AiConfig {
     if (!model) throw new Error('AI_MODEL is required');
   }
   const feeds = (env.AI_FEEDS ?? '').split(',').map((feed) => feed.trim()).filter(Boolean);
+  const languages = (env.AI_LANGUAGES ?? '').split(',').map((language) => language.trim()).filter(Boolean);
   return {
     enabled, base_url, api_key, model,
     bot_email: (env.AI_BOT_EMAIL ?? 'kbog-ai@bot.invalid').trim().toLowerCase(),
     bot_name: (env.AI_BOT_NAME ?? 'kbog AI').trim().slice(0, 80),
     feeds: feeds.length > 0 ? feeds : DEFAULT_FEEDS,
+    languages: languages.length > 0 ? languages : ['Vietnamese'],
     posts_per_day: whole_number(env, 'AI_POSTS_PER_DAY', 3, 0, 24),
     post_gap_minutes: whole_number(env, 'AI_POST_GAP_MINUTES', 180, 1, 1440),
     comments_per_day: whole_number(env, 'AI_COMMENTS_PER_DAY', 12, 0, 200),

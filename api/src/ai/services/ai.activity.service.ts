@@ -7,6 +7,9 @@ import { UsersService } from '../../identity/users/services/users.service.js';
 import type { User } from '../../identity/domain/user.domain.js';
 import { PostsRepository } from '../../posts/repositories/posts.repository.js';
 import { PostsService } from '../../posts/services/posts.service.js';
+import type { Term, TermKind } from '../../taxonomy/domain/term.domain.js';
+import { new_uuid_v7 } from '../../platform/id/uuid.v7.util.js';
+import { base_slug } from '../../posts/render/slug.util.js';
 import { TermsRepository } from '../../taxonomy/repositories/terms.repository.js';
 import { AiClient } from '../client/ai.client.js';
 import { AI_CONFIG } from '../config/ai.config.tokens.js';
@@ -117,20 +120,42 @@ export class AiActivityService {
     if ((await this.used_today('post')) >= this.config.posts_per_day) return;
     const last = await this.actions.latest_at('post');
     if (last && Date.now() - last.getTime() < this.config.post_gap_minutes * 60_000) return;
-    const category = await this.terms.find_by_slug('category', 'general');
-    if (!category) throw new Error('the General category is missing; run `npm run seed`');
+    const fallback = await this.terms.find_by_slug('category', 'general');
+    const known = await this.terms.find({ kind: 'category', status: 'active', limit: 50 });
     const settled = await Promise.allSettled(this.config.feeds.map((url) => read_feed(url)));
     const items = settled.flatMap((result): NewsItem[] => (result.status === 'fulfilled' ? result.value : []));
     if (items.length === 0) throw new Error('no feed returned news');
+    const language = pick_random(this.config.languages)[0] ?? 'Vietnamese';
     for (const item of pick_random(items)) {
       const done = await this.claimed('post', digest(item.link), async () => {
-        const draft = parse_draft(await this.client.chat(news_post_prompt(item), { max_tokens: 1200 }));
+        const draft = parse_draft(await this.client.chat(news_post_prompt(item, language, known.map((term) => term.name)), { max_tokens: 1400 }));
         if (!draft) throw new Error('the model did not return a usable post');
         const markdown = `${draft.markdown}\n\n*Source: [${item.source}](${item.link})*`;
-        const created = await this.posts.create(bot._id, { title: draft.title, markdown, category_id: category._id, tag_ids: [] });
+        const category = (await this.ensure_term('category', draft.category)) ?? fallback;
+        if (!category) throw new Error('no category to file the post under; run `npm run seed`');
+        const tags = (await Promise.all(draft.tags.map((name) => this.ensure_term('tag', name)))).filter((term): term is Term => term !== null);
+        const created = await this.posts.create(bot._id, { title: draft.title, markdown, category_id: category._id, tag_ids: tags.map((term) => term._id) });
         await this.posts.publish(bot._id, created._id, created.version);
       });
       if (done) return;
+    }
+  }
+
+  /** Finds the category or tag by name, creating it when it is new. A retired one, or a name with no Latin letters to make a slug from, gives null. */
+  private async ensure_term(kind: TermKind, name: string): Promise<Term | null> {
+    const slug = base_slug(name);
+    if (!name || slug === 'post') return null;
+    const existing = await this.terms.find_by_slug(kind, slug);
+    if (existing) return existing.status === 'active' ? existing : null;
+    const now = new Date();
+    const term: Term = { _id: new_uuid_v7(), kind, slug, name, status: 'active', version: 1, created_at: now, updated_at: now };
+    try {
+      await this.terms.insert(term);
+      return term;
+    } catch {
+      // Lost a race with another writer creating the same slug.
+      const created = await this.terms.find_by_slug(kind, slug);
+      return created?.status === 'active' ? created : null;
     }
   }
 }

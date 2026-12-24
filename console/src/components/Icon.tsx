@@ -24,6 +24,9 @@ const PATHS = {
   spark: <><path d="M11 3 12.8 9.2 19 11l-6.2 1.8L11 19l-1.8-6.2L3 11l6.2-1.8z" /><path d="M18.5 16v5M16 18.5h5" /></>,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   send: <path d="M4 12 20 4l-6 16-3-7z" />,
+  minus: <path d="M5 12h14" />,
+  refresh: <><path d="M20 11a8 8 0 1 0-2.3 6.3" /><path d="M20 4v7h-7" /></>,
+  like: <path d="M7 10v11H4V10zm0 0 4-8c2 0 3 1.5 2.5 3.5L13 9h6a2 2 0 0 1 2 2.4l-1.6 8A2 2 0 0 1 17.4 21H7" />,
 } as const
 
 export type IconName = keyof typeof PATHS

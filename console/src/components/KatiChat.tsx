@@ -33,7 +33,7 @@ function alerts_of({ facts }: Briefing, t: ReturnType<typeof useI18n>['t']): Ale
 
 /** A chat head in the corner: the site's AI greets, warns and answers questions about the queues. */
 export function KatiChat({ person }: { person: string }) {
-  const { t, lang } = useI18n()
+  const { t, lang, locale } = useI18n()
   const briefing = useAsync((signal) => api.get<Briefing>('/console/ai/briefing', { lang, part: part_of_day() }, signal), [lang], true)
   // It pops open by itself once per browser session; after that the badge does the calling.
   const [open, set_open] = useState(() => !sessionStorage.getItem(SEEN))
@@ -61,39 +61,55 @@ export function KatiChat({ person }: { person: string }) {
   }
   const submit = (event: FormEvent) => { event.preventDefault(); void ask(draft) }
 
+  const face = (size: number) => <span className="chat-face" style={{ width: size, height: size }} aria-hidden="true"><Icon name="spark" size={size / 2} /></span>
+  const greeting: string[] = data ? [t('Hi {person}, I am {name}.', { person, name }), data.text ?? t('I could not write a summary just now. The warnings below come straight from the data.')] : []
+  const started = new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+
   return (
     <div className="chat">
-      {open && (
+      {open ? (
         <section className="chat-window" role="dialog" aria-label={name} onKeyDown={(event) => { if (event.key === 'Escape') set_open(false) }}>
           <header>
-            <span className="chat-face" aria-hidden="true"><Icon name="spark" size={20} /></span>
-            <p><strong>{name} <b>AI</b></strong><small>{t('Online')}</small></p>
-            <button type="button" onClick={briefing.reload} disabled={briefing.loading} aria-label={t('Refresh')} title={t('Refresh')}><Icon name="clock" size={17} /></button>
-            <button type="button" onClick={() => set_open(false)} aria-label={t('Close chat')} title={t('Close chat')}><Icon name="close" size={17} /></button>
+            {face(36)}
+            <p><strong>{name}</strong><small>{t('Active now')}</small></p>
+            <button type="button" onClick={briefing.reload} disabled={briefing.loading} aria-label={t('Refresh')} title={t('Refresh')}><Icon name="refresh" /></button>
+            <button type="button" onClick={() => set_open(false)} aria-label={t('Minimise chat')} title={t('Minimise chat')}><Icon name="minus" /></button>
           </header>
           <div className="chat-log" aria-live="polite">
-            {data && <>
-              <p className="bubble">{t('Hi {person}, I am {name}.', { person, name })}</p>
-              <p className="bubble">{data.text ?? t('I could not write a summary just now. The warnings below come straight from the data.')}</p>
-              {alerts.map((alert) => <Link key={alert.text} className="bubble alert" data-tone={alert.tone} to={alert.to} onClick={() => set_open(false)}><Icon name={alert.icon} size={18} /><span>{alert.text}</span><Icon name="arrow" size={15} /></Link>)}
-              {alerts.length === 0 && <p className="bubble alert" data-tone="calm"><Icon name="check" size={18} /><span>{t('Nothing to warn you about')}</span></p>}
-            </>}
-            {briefing.error && <p className="bubble">{t(briefing.error.message)}</p>}
-            {messages.map((message, index) => <p key={index} className={message.role === 'user' ? 'bubble mine' : 'bubble'}>{message.content}</p>)}
-            {typing && <p className="bubble typing" aria-label={t('{name} is typing', { name })}><i /><i /><i /></p>}
+            <div className="intro">{face(60)}<strong>{name}</strong><small>{t('AI assistant of the kbog console')}</small></div>
+            <p className="stamp">{started}</p>
+            {/* One avatar per run of incoming bubbles, at its foot, as Messenger does. */}
+            {(data || briefing.error) && <div className="group">{face(28)}<div>
+              {greeting.map((text) => <p key={text} className="bubble">{text}</p>)}
+              {briefing.error && <p className="bubble">{t(briefing.error.message)}</p>}
+              {alerts.map((alert) => (
+                <article key={alert.text} className="card" data-tone={alert.tone}>
+                  <p><Icon name={alert.icon} size={18} />{alert.text}</p>
+                  <Link to={alert.to} onClick={() => set_open(false)}>{t('Open')}</Link>
+                </article>
+              ))}
+              {data && alerts.length === 0 && <p className="bubble">✅ {t('Nothing to warn you about')}</p>}
+            </div></div>}
+            {messages.map((message, index) => message.role === 'user'
+              ? <p key={index} className="bubble mine">{message.content}</p>
+              : <div key={index} className="group">{face(28)}<div><p className="bubble">{message.content}</p></div></div>)}
+            {typing && <div className="group">{face(28)}<div><p className="bubble typing" aria-label={t('{name} is typing', { name })}><i /><i /><i /></p></div></div>}
+            {!typing && <div className="chat-quick">{QUICK.map((question) => <button key={question} type="button" onClick={() => void ask(t(question))}>{t(question)}</button>)}</div>}
             <div ref={end} />
           </div>
-          <div className="chat-quick">{QUICK.map((question) => <button key={question} type="button" disabled={busy} onClick={() => void ask(t(question))}>{t(question)}</button>)}</div>
           <form onSubmit={submit}>
-            <input value={draft} maxLength={500} onChange={(event) => set_draft(event.target.value)} placeholder={t('Message {name}…', { name })} aria-label={t('Message {name}…', { name })} autoFocus />
-            <button type="submit" disabled={busy || !draft.trim()} aria-label={t('Send')}><Icon name="send" size={18} /></button>
+            <input value={draft} maxLength={500} onChange={(event) => set_draft(event.target.value)} placeholder={t('Aa')} aria-label={t('Message {name}…', { name })} autoFocus />
+            {draft.trim()
+              ? <button type="submit" disabled={busy} aria-label={t('Send')}><Icon name="send" size={22} /></button>
+              : <button type="button" disabled={busy} aria-label={t('Send a like')} onClick={() => void ask('👍')}><Icon name="like" size={24} /></button>}
           </form>
         </section>
+      ) : (
+        <button type="button" className="chat-head" data-urgent={alerts.some((alert) => alert.tone === 'urgent') ? '' : undefined} onClick={() => set_open(true)} aria-label={t('Chat with {name}', { name })}>
+          <Icon name="spark" size={28} />
+          {alerts.length > 0 && <b>{alerts.length}</b>}
+        </button>
       )}
-      <button type="button" className="chat-head" data-urgent={alerts.some((alert) => alert.tone === 'urgent') ? '' : undefined} onClick={() => set_open(!open)} aria-expanded={open} aria-label={t('Chat with {name}', { name })}>
-        <Icon name={open ? 'close' : 'spark'} size={26} />
-        {!open && alerts.length > 0 && <b>{alerts.length}</b>}
-      </button>
     </div>
   )
 }

@@ -6,12 +6,12 @@ import { Skeletons } from './State'
 import { Wallpaper } from './Wallpaper'
 
 const MAIN: readonly (readonly [string, IconName, string])[] = [
-  ['/', 'home', 'Home'], ['/activity', 'chart', 'Activity'], ['/posts', 'posts', 'Posts'], ['/comments', 'comment', 'Comments'], ['/reports', 'flag', 'Reports'],
+  ['/dashboard', 'home', 'Dashboard'], ['/activity', 'chart', 'Activity'], ['/posts', 'posts', 'Posts'], ['/comments', 'comment', 'Comments'], ['/reports', 'flag', 'Reports'],
 ]
 const ADMIN: typeof MAIN = [
   ['/users', 'users', 'Users'], ['/taxonomy/categories', 'folder', 'Categories'], ['/taxonomy/tags', 'tag', 'Tags'], ['/settings', 'gear', 'Settings'], ['/audit', 'clock', 'Audit'],
 ]
-const link = ([to, icon, label]: (typeof MAIN)[number]) => <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}</NavLink>
+const link = ([to, icon, label]: (typeof MAIN)[number]) => <NavLink key={to} to={to}><Icon name={icon} />{label}</NavLink>
 
 export function Shell() {
   const { profile, loading, sign_out } = useSession()
@@ -57,5 +57,5 @@ export function Shell() {
 /** Hidden routes are also refused by the API; this only keeps editors from landing on a dead page. */
 export function AdminOnly() {
   const { profile } = useSession()
-  return profile?.role === 'admin' ? <Outlet /> : <Navigate to="/" replace />
+  return profile?.role === 'admin' ? <Outlet /> : <Navigate to="/dashboard" replace />
 }

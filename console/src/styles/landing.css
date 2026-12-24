@@ -1,0 +1,52 @@
+html:has(.landing) { scroll-behavior: smooth; }
+.landing { overflow-x: clip; }
+.landing-bar { position: sticky; top: 12px; z-index: 10; display: flex; align-items: center; gap: 10px; width: min(1120px, calc(100% - 24px)); margin: 12px auto 0; padding: 8px 8px 8px 22px; border-radius: 999px; }
+.landing-bar nav { display: flex; gap: 4px; margin: 0 auto; }
+.landing-bar nav a { padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; text-decoration: none; }
+.landing-bar nav a:hover { background: var(--accent-soft); }
+.landing-bar .landing-cta { min-height: 40px; padding: 0 18px; }
+.landing main { position: relative; z-index: 1; width: min(1120px, calc(100% - 24px)); margin: 0 auto; flex: 1; }
+.landing section { scroll-margin-top: 96px; }
+.landing-hero { display: grid; justify-items: center; align-content: center; gap: 18px; min-height: 78dvh; padding: 48px 0; text-align: center; }
+.landing-badge { margin: 0; padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 0.84rem; }
+.landing-hero h1 { max-width: 12ch; margin: 0; font-size: clamp(3.2rem, 1.2rem + 9vw, 7.5rem); line-height: 1.02; letter-spacing: -0.055em; }
+.landing-hero h1 span { display: inline-block; white-space: pre; }
+.landing-hero h1 span:last-child { background: linear-gradient(100deg, #ff4b0b, #ffb547 45%, #2f7cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.landing-hero > p:not(.landing-badge) { max-width: 46ch; margin: 0; color: var(--text-muted); font-size: 1.15rem; }
+.landing-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.landing-orbit { display: flex; gap: 18px; margin: 24px 0 0; padding: 0; list-style: none; }
+.landing-orbit li { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 30%; color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 14px 26px -12px rgb(30 41 82 / 0.7); }
+.landing h2 { margin: 0 0 22px; text-align: center; font-size: clamp(2rem, 1.3rem + 2.6vw, 3.2rem); letter-spacing: -0.045em; }
+.landing-features { padding: 56px 0; }
+.landing-features > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.landing-features article { padding: 28px; border-radius: 32px; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.landing-features article:hover { transform: translateY(-4px); }
+.landing-features article span { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 18px; border-radius: 30%; background: var(--tone); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 8px 16px -8px rgb(0 0 0 / 0.5); }
+.landing-features h3 { margin: 0 0 6px; font-size: 1.35rem; letter-spacing: -0.03em; }
+.landing-features article p { margin: 0; color: var(--text-muted); }
+/* Six columns, cards of 4+2, 2+4, 3+3: no three equal boxes in a row. */
+@media (min-width: 800px) {
+  .landing-features > div { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .landing-features article { grid-column: span 2; }
+  .landing-features article:nth-child(1), .landing-features article:nth-child(4) { grid-column: span 4; }
+  .landing-features article:nth-child(n + 5) { grid-column: span 3; }
+}
+.landing-how { padding: clamp(28px, 5vw, 56px); border-radius: 40px; }
+.landing-how ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.landing-how li { display: grid; justify-items: start; gap: 8px; counter-increment: step; }
+.landing-how li::before { content: counter(step); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cta, #d63a00); color: #fff; font-weight: 800; }
+.landing-how strong { font-size: 1.15rem; }
+.landing-how span { color: var(--text-muted); }
+.landing-end { display: grid; justify-items: center; padding: 88px 0 40px; }
+@media (max-width: 640px) { .landing-bar nav { display: none; } .landing-bar .brand { margin-right: auto; } .landing-orbit { gap: 8px; } .landing-orbit li { width: 48px; height: 48px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-hero h1 span { animation: word-in 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .landing-orbit li { animation: bob 4s ease-in-out infinite alternate; }
+  .landing-orbit li:nth-child(even) { animation-delay: -2s; }
+}
+@media (prefers-reduced-motion: reduce) { html:has(.landing) { scroll-behavior: auto; } .landing-features article { transition: none; } }
+@keyframes word-in { from { opacity: 0; transform: translateY(40px); filter: blur(14px); } }
+@keyframes bob { to { translate: 0 -12px; } }
+/* The last word is a little taller than its box, and the button must not wrap on a phone. */
+.landing-hero h1 span:last-child { padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.landing-cta { white-space: nowrap; }

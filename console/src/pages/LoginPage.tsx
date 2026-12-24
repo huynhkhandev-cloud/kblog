@@ -4,7 +4,7 @@ import { Field } from '../components/Field'
 import { useSession } from '../hooks/useSession'
 import { ApiError } from '../lib/api.client'
 
-const safe_next = (value: string | null) => (value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/')
+const safe_next = (value: string | null) => (value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/dashboard')
 
 export function LoginPage() {
   const { profile, sign_in } = useSession()

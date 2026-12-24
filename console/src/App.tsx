@@ -6,6 +6,7 @@ import { AuditPage } from './pages/AuditPage'
 import { CommentsPage } from './pages/CommentsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
+import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
 import { PostDetailPage, PostsPage } from './pages/PostsPage'
 import { ReportsPage } from './pages/ReportsPage'
@@ -19,8 +20,9 @@ export default function App() {
       <SessionProvider>
         <Routes>
           <Route path="login" element={<div className="glass-scope shell"><Wallpaper /><main className="shell-main"><LoginPage /></main></div>} />
+          <Route index element={<LandingPage />} />
           <Route element={<Shell />}>
-            <Route index element={<HomePage />} />
+            <Route path="dashboard" element={<HomePage />} />
             <Route path="activity" element={<DashboardPage />} />
             <Route path="posts" element={<PostsPage />} />
             <Route path="posts/:id" element={<PostDetailPage />} />

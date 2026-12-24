@@ -42,6 +42,7 @@ import { UsersRepository } from './users/repositories/users.repository.js';
 import { user_schema } from './users/schemas/user.schema.js';
 import { MeController } from './users/controllers/me.controller.js';
 import { RolePolicy } from './policies/role.policy.js';
+import { AccountSettingsService } from './users/services/account.settings.service.js';
 import { UsersService } from './users/services/users.service.js';
 
 const DAY = 24 * 60 * 60;
@@ -85,7 +86,7 @@ const DAY = 24 * 60 * 60;
     { provide: MailSealer, inject: [AUTH_CONFIG], useFactory: (config: AuthConfig) => new MailSealer(config.mail_encryption_key) },
     SessionMongoStore, OidcStateMongoStore, EmailTokenMongoStore, StorageRegistrar,
     RolePolicy, UsersService, AccountsAdminService, LoginThrottle, IdentitiesService, CredentialsService, MailOutboxService, OidcAccountPolicy,
-    SessionAuthProvider, KbogOidcAccountResolver, KbogPasswordResetHandler, KbogEmailVerificationHandler,
+    AccountSettingsService, SessionAuthProvider, KbogOidcAccountResolver, KbogPasswordResetHandler, KbogEmailVerificationHandler,
   ],
 })
 export class IdentityModule {}

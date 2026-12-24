@@ -11,3 +11,6 @@ export const token_schema = z.object({ token: z.string().min(32).max(256) }).str
 export const password_reset_confirm_schema = z.object({ token: z.string().min(32).max(256), password }).strict();
 
 export const enrollment_schema = z.object({ terms_version: z.literal('v1') }).strict();
+
+export const profile_patch_schema = z.object({ display_name: z.string().trim().min(1).max(80) }).strict();
+export const password_change_schema = z.object({ current_password: z.string().min(1).max(128), new_password: password }).strict();

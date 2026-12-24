@@ -1,0 +1,25 @@
+/* Settings: one glass card per thing you can change. */
+.shell-body > .shell-main .settings { width: min(1120px, 100%); margin: 0 auto; }
+.set-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (min-width: 900px) { .set-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.set-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 22px; border-radius: 28px; }
+.set-card h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.1rem; }
+.set-card h2 .icon { color: var(--accent); }
+.set-card form { display: grid; gap: 12px; }
+.set-card label { display: grid; gap: 6px; font-weight: 700; font-size: 0.88rem; }
+.set-card input:not([type='checkbox']) { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; }
+.set-card label.set-check { display: flex; align-items: center; gap: 10px; }
+.set-card dl { display: grid; gap: 10px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.set-card dl div, .set-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.set-card dt { color: var(--text-muted); font-size: 0.85rem; }
+.set-card dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; text-align: right; }
+.set-row small { display: block; color: var(--text-muted); }
+.set-hint { margin: 0; color: var(--text-muted); font-size: 0.85rem; }
+.set-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.set-note { color: #1f7a3a; font-size: 0.85rem; font-weight: 700; }
+.set-note:empty { display: none; }
+.set-note.bad { color: #b42318; }
+.dark .set-note { color: #6ee7a0; }
+.dark .set-note.bad { color: #fca5a5; }
+.set-card .btn-ghost { background: var(--surface); }
+.set-card .btn:disabled { opacity: 1; background: var(--surface-muted); color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--line); }

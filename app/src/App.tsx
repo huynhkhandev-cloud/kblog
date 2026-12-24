@@ -10,10 +10,10 @@ import { ForgotPage, LoginPage, RegisterPage, ResetPage, VerifyPage } from './pa
 import { EditorPage } from './pages/EditorPage'
 import { HomePage } from './pages/HomePage'
 import { FollowManagePage, FollowingPage } from './pages/FollowingPage'
-import { AccountPage } from './pages/LibraryPages'
 import { SavedPage } from './pages/SavedPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SearchPage } from './pages/SearchPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { StudioPage } from './pages/StudioPage'
 import { TermPage } from './pages/TermPage'
 
@@ -36,7 +36,7 @@ function Pages() {
               <Route path="reset" element={<ResetPage />} />
             </Route>
             <Route element={<RequireAuth />}>
-              <Route path="account" element={<AccountPage />} />
+              <Route path="account" element={<SettingsPage />} />
               <Route path="saved" element={<SavedPage />} />
               <Route path="following" element={<FollowingPage />} />
               <Route path="following/manage" element={<FollowManagePage />} />

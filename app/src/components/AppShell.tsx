@@ -9,6 +9,8 @@ import { Icon } from './Icon'
 import { Switcher } from './Switcher'
 import { Wallpaper } from './Wallpaper'
 
+const AUTH_SECTIONS = new Set(['login', 'register', 'verify', 'forgot', 'reset'])
+
 export function AppShell() {
   const { profile, sign_out } = useSession()
   const { theme, set_theme } = useTheme()
@@ -17,7 +19,9 @@ export function AppShell() {
   const { pathname } = useLocation()
   const nav = useSlider<HTMLElement>('a[aria-current="page"]', [pathname, language, profile])
   // Keyed by section, not by full path: saving a new post moves studio/new to studio/:id and must not remount the editor.
-  const section = pathname.split('/')[1]
+  const first = pathname.split('/')[1] ?? ''
+  // The auth pages share one panel, which must stay mounted so its tabs can slide.
+  const section = AUTH_SECTIONS.has(first) ? 'auth' : first
   // A new page starts at its top; Back and Forward keep what the browser restores.
   const navigation = useNavigationType()
   useLayoutEffect(() => {

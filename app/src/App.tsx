@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
+import { AuthLayout } from './components/auth/AuthLayout'
 import { RequireAuth } from './components/RequireAuth'
 import { SessionProvider } from './hooks/useSession'
 import { I18nProvider } from './lib/i18n'
@@ -24,11 +25,13 @@ function Pages() {
             <Route path="authors/:handle" element={<AuthorPage />} />
             <Route path="categories/:slug" element={<TermPage kind="category" />} />
             <Route path="tags/:slug" element={<TermPage kind="tag" />} />
-            <Route path="login" element={<LoginPage />} />
-            <Route path="register" element={<RegisterPage />} />
-            <Route path="verify" element={<VerifyPage />} />
-            <Route path="forgot" element={<ForgotPage />} />
-            <Route path="reset" element={<ResetPage />} />
+            <Route element={<AuthLayout />}>
+              <Route path="login" element={<LoginPage />} />
+              <Route path="register" element={<RegisterPage />} />
+              <Route path="verify" element={<VerifyPage />} />
+              <Route path="forgot" element={<ForgotPage />} />
+              <Route path="reset" element={<ResetPage />} />
+            </Route>
             <Route element={<RequireAuth />}>
               <Route path="account" element={<AccountPage />} />
               <Route path="saved" element={<SavedPage />} />

@@ -4,6 +4,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { api, seed_key } from '../../lib/api.client'
 import { useI18n } from '../../lib/i18n'
 import { Icon } from '../Icon'
+import './search.css'
 
 interface Suggestions {
   intro: string

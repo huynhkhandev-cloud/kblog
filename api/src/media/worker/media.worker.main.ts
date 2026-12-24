@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+process.env.MEDIA_WORKER_INLINE = 'false';
 import { NestFactory } from '@nestjs/core';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { MediaProcessorService } from '../services/media.processor.service.js';

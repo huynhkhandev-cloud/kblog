@@ -13,7 +13,8 @@ import { Composer } from './Composer'
 
 const AI_ANSWER_CHECKS_MS = [20_000, 45_000, 75_000]
 
-export function CommentSection({ post_id }: { post_id: string }) {
+/** `embedded` is the form used inside a feed card: no heading or page anchors, since there are several. */
+export function CommentSection({ post_id, embedded = false }: { post_id: string; embedded?: boolean }) {
   const { t } = useI18n()
   const { profile } = useSession()
   const location = useLocation()
@@ -122,8 +123,8 @@ export function CommentSection({ post_id }: { post_id: string }) {
   )
 
   return (
-    <section id="comments" aria-labelledby="comments-title" className="talk">
-      <h2 id="comments-title">{t('comments.title')}</h2>
+    <section id={embedded ? undefined : 'comments'} aria-label={t('comments.title')} className="talk">
+      {!embedded && <h2>{t('comments.title')}</h2>}
       {profile ? (
         <Composer label={t('comments.add')} placeholder={t('comments.placeholder')} on_send={(body) => send(body)} />
       ) : (

@@ -17,7 +17,7 @@ MongoDB must be reachable at `MONGODB_URI`. For mail in development, point `SMTP
 ```bash
 npm --prefix api run start:dev   # HTTP API on PORT, routes under /api
 npm --prefix api run build && npm --prefix api run worker:mail   # mail worker, separate process
-npm --prefix api run build && npm --prefix api run worker:media  # image worker, separate process
+npm --prefix api run build && npm --prefix api run worker:media  # optional extra image worker; the API already processes images itself
 ```
 
 The image worker makes the 480 and 1600 pixel WebP variants for uploaded covers. Every ten minutes it also

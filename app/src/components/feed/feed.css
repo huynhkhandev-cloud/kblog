@@ -1,0 +1,70 @@
+/* The signed-in home: shortcuts, a single column of stories, suggestions. */
+.feed-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.feed-side { display: none; position: sticky; top: 96px; }
+.feed-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; max-width: 860px; min-width: 0; justify-self: center; }
+@media (min-width: 900px) { .feed-layout { grid-template-columns: minmax(0, 1fr) 300px; } .feed-side.right { display: block; } }
+@media (min-width: 1100px) { .feed-layout { grid-template-columns: clamp(230px, 18vw, 340px) minmax(0, 1fr) clamp(280px, 22vw, 420px); } .feed-side.left { display: block; } }
+/* The feed uses the whole window, side columns at its edges, so the header follows it. */
+.shell-main:has(.feed-layout) { width: calc(100% - 24px); }
+:root:has(.feed-layout) .menubar { width: calc(100% - 24px); }
+:root:has(.feed-layout) .account-menu { right: 12px; }
+.feed-side .kati { position: static; margin: 0; }
+
+.shortcuts { display: grid; gap: 2px; }
+.shortcuts a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 10px; border-radius: 16px; font-weight: 700; text-decoration: none; }
+.shortcuts a:hover { background: color-mix(in srgb, var(--surface) 75%, transparent); }
+.shortcuts .avatar { width: 36px; height: 36px; font-size: 0.9rem; }
+.shortcut-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); }
+
+.postbox, .feed-card { border-radius: 24px; }
+.postbox { display: grid; gap: 10px; padding: 14px 16px 8px; }
+.postbox-top { display: flex; align-items: center; gap: 10px; }
+.postbox .avatar, .feed-head .avatar, .create-who .avatar { width: 42px; height: 42px; font-size: 1rem; }
+.postbox-prompt { flex: 1; min-width: 0; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); font: inherit; font-size: 1.02rem; text-align: left; cursor: pointer; }
+.postbox-prompt:hover { background: color-mix(in srgb, var(--text) 11%, transparent); }
+.postbox-row, .feed-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.feed-action { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--text-muted); font: inherit; font-weight: 700; font-size: 0.9rem; text-decoration: none; cursor: pointer; }
+.feed-action:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.feed-action[aria-pressed='true'] { color: var(--accent-strong); }
+.postbox-row .feed-action:first-child .icon { color: #2e9e4f; }
+.postbox-row .feed-action:nth-child(2) .icon { color: var(--accent); }
+.postbox-row .feed-action:nth-child(3) .icon { color: #2f7cf6; }
+
+.feed-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0 6px; }
+.feed-card > :not(.feed-photo) { margin-inline: 16px; }
+.feed-head { display: flex; align-items: center; gap: 10px; }
+.feed-head p { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 800; }
+.feed-head a { text-decoration: none; }
+.feed-head small { color: var(--text-muted); }
+.feed-body h2 { margin: 0 0 4px; font-size: 1.15rem; line-height: 1.35; letter-spacing: -0.02em; }
+.feed-body h2 a { text-decoration: none; }
+.feed-body p { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.feed-more { font-weight: 800; }
+.feed-photo img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: cover; }
+.feed-counts { display: flex; justify-content: space-between; align-items: center; min-height: 24px; font-size: 0.88rem; color: var(--text-muted); }
+.feed-counts button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.feed-counts button:hover { text-decoration: underline; }
+.feed-note { margin-block: 0; font-size: 0.86rem; font-weight: 700; }
+.feed-card .talk { padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.feed-card .composer { border-radius: 18px; }
+.feed-card .composer textarea { min-height: 44px; }
+
+.create-dialog { width: min(540px, calc(100% - 24px)); max-width: none; max-height: min(92dvh, 820px); padding: 0; overflow-y: auto; }
+.create-dialog::backdrop { background: rgb(15 20 29 / 0.55); backdrop-filter: blur(6px); }
+.create-dialog header { position: relative; display: grid; place-items: center; min-height: 58px; border-bottom: 1px solid var(--line); }
+.create-dialog h2 { margin: 0; font-size: 1.15rem; }
+.create-close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface-muted); color: var(--text); cursor: pointer; }
+.create-dialog header .create-close { position: absolute; right: 12px; top: 11px; }
+.create-dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; }
+.create-who { display: flex; align-items: center; gap: 10px; }
+.create-who > div { display: grid; justify-items: start; gap: 4px; }
+.create-who select { border: 0; border-radius: 8px; padding: 3px 8px; background: var(--surface-muted); color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 700; }
+.create-title-input, .create-dialog textarea { min-width: 0; border: 0; background: none; color: var(--text); font: inherit; outline: none; padding: 4px 0; }
+.create-title-input { font-weight: 800; }
+.create-dialog textarea { min-height: 150px; resize: vertical; font-size: 1.3rem; line-height: 1.5; }
+.create-photo { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 14px; padding: 6px; }
+.create-photo img { display: block; width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px; }
+.create-photo .create-close { position: absolute; top: 14px; right: 14px; }
+.create-add { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: 14px; }
+.create-add .feed-action .icon { color: #2e9e4f; }
+.create-submit { justify-content: center; width: 100%; }

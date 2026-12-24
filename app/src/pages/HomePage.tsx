@@ -5,7 +5,6 @@ import { Lens, type LensItem } from '../components/home/Lens'
 import { PostBox } from '../components/home/PostBox'
 import '../components/article/article.css'
 import { FeedCard } from '../components/feed/FeedCard'
-import { Shortcuts } from '../components/feed/Shortcuts'
 import '../components/feed/feed.css'
 import { KatiPicks } from '../components/search/KatiPicks'
 import { PostIndex } from '../components/home/PostIndex'
@@ -72,7 +71,6 @@ export function HomePage() {
   if (profile) {
     return (
       <div className="home feed-layout">
-        <aside className="feed-side left"><Shortcuts profile={profile} /></aside>
         <div className="feed-column">
           {can_write(profile) && <PostBox name={profile.display_name} on_published={feed.reload} />}
           <div className="home-bar">{lens}</div>

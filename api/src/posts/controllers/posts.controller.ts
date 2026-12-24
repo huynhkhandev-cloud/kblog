@@ -30,7 +30,7 @@ export class PostsController {
       author_id: me._id, ...(query.status && { status: query.status }), ...(position && { before: { t: new Date(position.t), i: position.i } }), limit: query.limit,
     });
     const page = build_page(rows, query.limit, this.cursors, scope, (row) => ({ t: row.updated_at.toISOString(), i: row._id }));
-    return { items: page.items.map((row) => this.views.own_summary(row)), next_cursor: page.next_cursor };
+    return { items: await Promise.all(page.items.map((row) => this.views.own_summary(row))), next_cursor: page.next_cursor };
   }
 
   @Post('me/preview')

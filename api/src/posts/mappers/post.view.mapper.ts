@@ -4,6 +4,7 @@ import { TermsRepository } from '../../taxonomy/repositories/terms.repository.js
 import { MediaService } from '../../media/services/media.service.js';
 import type { Term } from '../../taxonomy/domain/term.domain.js';
 import type { Copy, Post } from '../domain/post.domain.js';
+import { render_markdown } from '../render/markdown.renderer.js';
 
 export interface TermRef { readonly id: string; readonly kind: string; readonly slug: string; readonly name: string; readonly status: string; readonly version: number }
 export interface AuthorRef { readonly id: string; readonly handle: string; readonly display_name: string; readonly is_ai?: true }
@@ -22,7 +23,20 @@ export interface OwnPostView {
   readonly live_updated_at?: string;
 }
 
-export interface OwnSummaryView { readonly id: string; readonly status: string; readonly title: string; readonly slug?: string; readonly version: number; readonly updated_at: string }
+export interface OwnSummaryView {
+  readonly id: string;
+  readonly status: string;
+  readonly title: string;
+  readonly slug?: string;
+  readonly version: number;
+  readonly updated_at: string;
+  readonly excerpt: string;
+  /** A short-lived link to the draft's own cover, published or not. */
+  readonly cover_url?: string;
+  readonly published_at?: string;
+  readonly like_count: number;
+  readonly comment_count: number;
+}
 
 export interface CoverView {
   readonly id: string;
@@ -72,8 +86,16 @@ export class PostViewMapper {
     };
   }
 
-  own_summary(post: Post): OwnSummaryView {
-    return { id: post._id, status: post.status, title: post.working?.title ?? post.live?.title ?? '', ...(post.slug && { slug: post.slug }), version: post.version, updated_at: post.updated_at.toISOString() };
+  async own_summary(post: Post): Promise<OwnSummaryView> {
+    const cover_id = post.working?.cover_id ?? post.live?.cover_id;
+    const media = cover_id ? await this.media.find_ready(cover_id) : null;
+    const cover_url = media ? await this.media.preview_url(media) : undefined;
+    return {
+      id: post._id, status: post.status, title: post.working?.title ?? post.live?.title ?? '', ...(post.slug && { slug: post.slug }), version: post.version,
+      updated_at: post.updated_at.toISOString(), excerpt: post.working ? render_markdown(post.working.markdown).excerpt : (post.live?.excerpt ?? ''),
+      like_count: post.like_count, comment_count: post.comment_count,
+      ...(cover_url && { cover_url }), ...(post.published_at && { published_at: post.published_at.toISOString() }),
+    };
   }
 
   async article(post: Post): Promise<ArticleView> {

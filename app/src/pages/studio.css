@@ -1,0 +1,46 @@
+/* "My posts": a heading, status chips and one glass panel of rows. */
+.my-posts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.mine-head { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.mine-head > div { margin-right: auto; }
+.mine-head h1 { margin: 0; font-size: clamp(2rem, 1.4rem + 2vw, 3rem); letter-spacing: -0.04em; }
+.mine-head p { margin: 0; color: var(--text-muted); }
+.mine-tile { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 26px; color: var(--accent); }
+.mine-new { min-height: 52px; padding-inline: 24px; }
+.mine-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.mine-filters button { min-height: 40px; padding: 0 22px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--text); font: inherit; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+.mine-filters button[aria-pressed='true'] { background: var(--cta, #d63a00); color: #fff; }
+.mine-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 30px; }
+.mine-banner { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 16px; border-radius: 18px; background: color-mix(in srgb, #2e9e4f 10%, var(--surface)); font-weight: 700; }
+.mine-banner span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2e9e4f; color: #fff; }
+.mine-panel ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mine-row { position: relative; display: grid; grid-template-columns: 190px minmax(0, 1fr) auto auto; gap: 20px; align-items: center; padding: 12px; border-radius: 22px; background: color-mix(in srgb, var(--surface) 62%, transparent); }
+.mine-row:hover { background: color-mix(in srgb, var(--surface) 90%, transparent); }
+.mine-row:has(.row-menu-list) { z-index: 2; }
+.mine-thumb { display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; color: #7aa7e8; background: linear-gradient(130deg, rgb(147 197 253 / 0.5), rgb(153 246 228 / 0.3), rgb(254 215 170 / 0.55)); }
+.mine-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.mine-text { min-width: 0; }
+.mine-text h2 { margin: 0 0 4px; font-size: 1.15rem; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.mine-text h2 a { text-decoration: none; }
+.mine-text p { margin: 0 0 8px; overflow: hidden; color: var(--text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.mine-meta { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--text-muted); font-size: 0.84rem; }
+.mine-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.mine-status { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 16px; border-radius: 999px; font-size: 0.84rem; font-weight: 800; background: var(--surface-muted); color: var(--text-muted); white-space: nowrap; }
+.mine-status::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.mine-status.published { background: color-mix(in srgb, #2e9e4f 14%, var(--surface)); color: #1f7a3a; }
+.mine-status.draft { background: color-mix(in srgb, #2f7cf6 14%, var(--surface)); color: #1d5fcc; }
+.mine-status.hidden { background: color-mix(in srgb, #b42318 12%, var(--surface)); color: #b42318; }
+.dark .mine-status.published { color: #6ee7a0; }
+.dark .mine-status.draft { color: #93c5fd; }
+.row-menu { position: relative; }
+.row-dots { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; }
+.row-menu-list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 3; display: grid; min-width: 180px; padding: 6px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 20px 44px -18px rgb(30 41 82 / 0.5); }
+.row-menu-list a, .row-menu-list button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-weight: 700; font-size: 0.9rem; text-align: left; text-decoration: none; cursor: pointer; }
+.row-menu-list a:hover, .row-menu-list button:hover { background: var(--surface-muted); }
+.row-menu-list .danger { color: #b42318; }
+.mine-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 6px; color: var(--text-muted); font-size: 0.85rem; }
+.mine-foot span { margin-left: auto; }
+@media (max-width: 720px) {
+  .mine-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .mine-thumb, .mine-text { grid-column: 1 / -1; }
+  .mine-status { justify-self: start; }
+}

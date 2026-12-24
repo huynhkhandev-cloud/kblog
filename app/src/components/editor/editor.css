@@ -1,7 +1,4 @@
 /* The writing studio: a heading with its actions, a cover, a sheet of paper and a live preview beside it. */
-.shell-main:has(.studio) { width: min(1420px, calc(100% - 24px)); }
-:root:has(.studio) .menubar { width: min(1420px, calc(100% - 24px)); }
-:root:has(.studio) .account-menu { right: max(12px, calc((100vw - 1420px) / 2)); }
 .studio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .studio-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .studio-back { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; }

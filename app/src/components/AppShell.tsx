@@ -7,6 +7,7 @@ import { LANGUAGES, useI18n } from '../lib/i18n'
 import { smooth } from '../lib/transition'
 import { AccountMenu } from './AccountMenu'
 import { Icon } from './Icon'
+import { Sidebar } from './Sidebar'
 import { Switcher } from './Switcher'
 import { Wallpaper } from './Wallpaper'
 
@@ -65,7 +66,10 @@ export function AppShell() {
           )}
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="shell-main"><div key={section} className="page"><Outlet /></div></main>
+      <div className="shell-body" data-side={profile && section !== 'auth' ? '' : undefined}>
+        {profile && section !== 'auth' && <Sidebar profile={profile} />}
+        <main id="main" tabIndex={-1} className="shell-main"><div key={section} className="page"><Outlet /></div></main>
+      </div>
       <footer className="shell-footer muted">{t('footer.tagline')}</footer>
     </div>
   )

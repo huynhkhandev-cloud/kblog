@@ -28,7 +28,10 @@ export interface OwnPost {
   id: string; status: OwnStatus; slug?: string; working: Copy; version: number
   updated_at: string; published_at?: string; live_updated_at?: string
 }
-export interface OwnSummary { id: string; status: OwnStatus; title: string; slug?: string; version: number; updated_at: string }
+export interface OwnSummary {
+  id: string; status: OwnStatus; title: string; slug?: string; version: number; updated_at: string
+  excerpt: string; cover_url?: string; published_at?: string; like_count: number; comment_count: number
+}
 export interface Follow { kind: 'author' | 'tag'; target_id: string; label: string; created_at: string }
 export interface ViewerState { liked: boolean; bookmarked: boolean }
 export interface MediaState { id: string; status: 'pending' | 'queued' | 'processing' | 'ready' | 'failed'; preview_url?: string; failure_code?: string }

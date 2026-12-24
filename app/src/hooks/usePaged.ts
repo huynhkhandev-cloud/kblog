@@ -59,6 +59,7 @@ export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSign
   return {
     items, loading, error, has_more: cursor !== null,
     load_more: () => cursor && run(cursor),
+    reload: () => run(undefined),
     retry: () => run(items.length > 0 ? (cursor ?? undefined) : undefined),
     append_local: (item: T) => set_items((existing) => [...existing, item]),
     prepend_local: (item: T) => set_items((existing) => [item, ...existing]),

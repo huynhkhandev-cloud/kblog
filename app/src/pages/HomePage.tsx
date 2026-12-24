@@ -3,11 +3,13 @@ import { Link } from 'react-router'
 import { FrontPage } from '../components/home/FrontPage'
 import { Lens, type LensItem } from '../components/home/Lens'
 import { Greeting } from '../components/home/Greeting'
+import { PostBox } from '../components/home/PostBox'
+import '../components/article/article.css'
 import { PostIndex } from '../components/home/PostIndex'
 import { Empty, ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
 import { usePaged } from '../hooks/usePaged'
-import { useSession } from '../hooks/useSession'
+import { can_write, useSession } from '../hooks/useSession'
 import { api, seed_key } from '../lib/api.client'
 import type { Page, PostCard, Site, Term } from '../lib/api.types'
 import { Icon } from '../components/Icon'
@@ -57,6 +59,7 @@ export function HomePage() {
       {profile ? (
         <>
           <Greeting name={profile.display_name} />
+          {can_write(profile) && <PostBox name={profile.display_name} on_published={feed.reload} />}
           <div className="home-bar">
             <Lens label={t('home.filter')} items={lens_items} value={filter} on_change={(id) => smooth(() => set_filter(id))} />
           </div>

@@ -7,7 +7,7 @@ import { cache_peek, cache_put, seed_drop, seed_peek } from '../lib/seed'
  * Cursor paging: the first page loads on mount and on `deps` change, "Load more" appends and keeps what is shown.
  * With a `seed_key` the first page comes from the server render and is not fetched again.
  */
-export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSignal) => Promise<Page<T>>, deps: readonly unknown[], seed_key?: string) {
+export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSignal) => Promise<Page<T>>, deps: readonly unknown[], seed_key?: string, { keep_previous = false }: { keep_previous?: boolean } = {}) {
   const [initial] = useState(() => seed_peek<Page<T>>(seed_key))
   const [known] = useState(() => initial ?? cache_peek<Page<T>>(seed_key))
   const [items, set_items] = useState<T[]>(known?.items ?? [])
@@ -48,7 +48,8 @@ export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSign
     }
     // A cached first page stays on screen while it is refetched.
     const cached = cache_peek<Page<T>>(seed_key)
-    set_items(cached?.items ?? [])
+    // With `keep_previous` the last results stay up until the new ones arrive, so typing does not blink.
+    if (cached || !keep_previous) set_items(cached?.items ?? [])
     set_cursor(cached?.next_cursor ?? null)
     run(undefined)
     return () => controller.current?.abort()

@@ -36,6 +36,11 @@ export class PostsMongoRepository extends PostsRepository {
     return (await this.model.find(query).sort({ updated_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Post[];
   }
 
+  count_by_term(kind: 'category' | 'tag', term_id: string): Promise<number> {
+    const field = kind === 'category' ? 'category_id' : 'tag_ids';
+    return this.model.countDocuments({ $or: [{ [`live.${field}`]: term_id }, { [`working.${field}`]: term_id }] }).exec();
+  }
+
   async find_public(filter: PublicPostFilter): Promise<readonly Post[]> {
     const query: Record<string, unknown> = {
       status: 'published', live: { $exists: true },

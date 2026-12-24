@@ -14,5 +14,6 @@ import { FollowsService } from './services/follows.service.js';
   imports: [IdentityModule, PostsModule, TaxonomyModule, MongooseModule.forFeature([{ name: FOLLOWS_MODEL, schema: follow_schema }])],
   controllers: [FollowsController],
   providers: [{ provide: FollowsRepository, useClass: FollowsMongoRepository }, FollowsService, FollowingOverviewService],
+  exports: [FollowsRepository],
 })
 export class FollowsModule {}

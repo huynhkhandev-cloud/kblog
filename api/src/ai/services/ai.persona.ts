@@ -160,3 +160,16 @@ Answer as JSON only: {"verdicts": [{"n": 1, "level": "safe" | "watch" | "risk", 
 ${accounts.map((account, index) => wrap(`account ${index + 1}`, `Counts: ${account.facts}\nSamples: ${account.writing}`)).join('\n')}` },
   ];
 }
+
+export function terms_prompt(kind: 'category' | 'tag', terms: readonly string[], posts: readonly string[], language: string): ChatMessage[] {
+  const limits = kind === 'category' ? 'Categories are broad sections of a blog: keep a small set (about 6 to 12) that do not overlap.' : 'Tags are specific topics a reader can follow: short, concrete and reusable across posts.';
+  return [
+    { role: 'system', content: SAFETY_VOICE },
+    { role: 'user', content: `You look after the ${kind} list of a blog. ${limits} Be creative: add the ones that are missing for what is being written and for what a lively blog would cover, fix names that are wrong, misspelt or unclear, and remove ones that are junk, test data, duplicates or useless.
+Write names (at most 40 characters) and reasons (at most 120 characters) in ${language}. Change nothing that is already good. At most 5 of each kind of change.
+Answer as JSON only: {"create": [{"name": "...", "reason": "..."}], "rename": [{"n": 1, "name": "...", "reason": "..."}], "remove": [{"n": 2, "reason": "..."}]}
+
+${wrap('current list', terms.join('\n') || '(empty)')}
+${wrap('recent post titles', posts.join('\n') || '(none yet)')}` },
+  ];
+}

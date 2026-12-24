@@ -45,6 +45,8 @@ export abstract class PostsRepository {
   abstract published_author_ids(): Promise<readonly string[]>;
   /** Published posts among `ids`, in the order given. */
   abstract find_published_by_ids(ids: readonly string[]): Promise<readonly Post[]>;
+  /** Posts that carry a category or tag, live or in the working copy, whatever their status. */
+  abstract count_by_term(kind: 'category' | 'tag', term_id: string): Promise<number>;
   abstract find_staff(filter: StaffPostFilter): Promise<readonly Post[]>;
   /** Staff transition at a version, independent of the author. */
   abstract staff_transition(id: string, version: number, from: PostStatus, to: PostStatus): Promise<Post | null>;

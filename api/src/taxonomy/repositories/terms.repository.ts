@@ -16,4 +16,6 @@ export abstract class TermsRepository {
   abstract find(filter: TermFilter): Promise<readonly Term[]>;
   /** Applies the patch only if `version` still matches; null when stale or missing. */
   abstract update(id: string, patch: TermPatch, version: number): Promise<Term | null>;
+  /** Deletes for good, only at this version. For a term nothing refers to. */
+  abstract remove(id: string, version: number): Promise<boolean>;
 }

@@ -68,3 +68,25 @@ export function parse_account_judgements(raw: string, offered: number): AccountJ
   }
   return [...found.values()];
 }
+
+export interface TermPlan {
+  readonly create: readonly { name: string; reason: string }[];
+  readonly rename: readonly { n: number; name: string; reason: string }[];
+  readonly remove: readonly { n: number; reason: string }[];
+}
+
+const CHANGES_PER_KIND = 5;
+
+/** Drops anything malformed; a term is named at most once, and nothing outside the offered list can be touched. */
+export function parse_term_plan(raw: string, offered: number): TermPlan {
+  const data = JSON.parse(/\{[\s\S]*\}/.exec(raw)?.[0] ?? '') as Record<string, unknown>;
+  const rows = (value: unknown) => (Array.isArray(value) ? (value as Record<string, unknown>[]) : []);
+  const text = (value: unknown, max: number) => (typeof value === 'string' ? clean_text(value, max).trim() : '');
+  const touched = new Set<number>();
+  const listed = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= offered && !touched.has(n) && !!touched.add(n);
+  return {
+    remove: rows(data['remove']).filter((row) => listed(row?.['n'])).slice(0, CHANGES_PER_KIND).map((row) => ({ n: row['n'] as number, reason: text(row['reason'], 140) })),
+    rename: rows(data['rename']).filter((row) => text(row?.['name'], 40) && listed(row['n'])).slice(0, CHANGES_PER_KIND).map((row) => ({ n: row['n'] as number, name: text(row['name'], 40), reason: text(row['reason'], 140) })),
+    create: rows(data['create']).filter((row) => text(row?.['name'], 40)).slice(0, CHANGES_PER_KIND).map((row) => ({ name: text(row['name'], 40), reason: text(row['reason'], 140) })),
+  };
+}

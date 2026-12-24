@@ -39,6 +39,10 @@ export class TermsMongoRepository extends TermsRepository {
     return (await this.model.find(query).sort({ created_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Term[];
   }
 
+  async remove(id: string, version: number): Promise<boolean> {
+    return (await this.model.deleteOne({ _id: id, version })).deletedCount === 1;
+  }
+
   async update(id: string, patch: TermPatch, version: number): Promise<Term | null> {
     return (await this.model.findOneAndUpdate(
       { _id: id, version }, { $set: { ...patch, updated_at: new Date() }, $inc: { version: 1 } }, { returnDocument: 'after' },

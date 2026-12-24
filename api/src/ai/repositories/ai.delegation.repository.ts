@@ -8,6 +8,19 @@ export interface Delegation {
   readonly changed_at?: Date;
 }
 
+export interface TermChange {
+  readonly action: 'created' | 'renamed' | 'deleted' | 'retired';
+  readonly name: string;
+  readonly from?: string;
+  readonly reason: string;
+}
+
+export interface Curation {
+  readonly enabled: boolean;
+  readonly last_at?: Date;
+  readonly changes: readonly TermChange[];
+}
+
 interface Row extends Delegation { _id: string }
 const REPORTS = 'reports';
 
@@ -22,6 +35,16 @@ export class AiDelegationRepository {
 
   async read(): Promise<Delegation> {
     return (await this.rows().findOne({ _id: REPORTS })) ?? { enabled: false };
+  }
+
+  /** How the AI looks after one kind of term. On unless an admin turned it off. */
+  async curation(kind: 'category' | 'tag'): Promise<Curation> {
+    const row = await this.connection.collection<Curation & { _id: string }>('ai_curation').findOne({ _id: kind });
+    return { enabled: row?.enabled ?? true, changes: row?.changes ?? [], ...(row?.last_at && { last_at: row.last_at }) };
+  }
+
+  async save_curation(kind: 'category' | 'tag', patch: Partial<Curation>): Promise<void> {
+    await this.connection.collection<Curation & { _id: string }>('ai_curation').updateOne({ _id: kind }, { $set: patch }, { upsert: true });
   }
 
   async set(enabled: boolean, by: string, at: Date): Promise<void> {

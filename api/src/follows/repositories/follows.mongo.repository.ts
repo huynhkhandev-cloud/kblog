@@ -37,6 +37,10 @@ export class FollowsMongoRepository extends FollowsRepository {
     return (await this.model.find(query).sort({ created_at: -1, _id: -1 }).limit(filter.limit + 1).lean()) as Follow[];
   }
 
+  count_followers(kind: FollowKind, target_id: string): Promise<number> {
+    return this.model.countDocuments({ kind, target_id }).exec();
+  }
+
   async follower_counts(author_ids: readonly string[]): Promise<ReadonlyMap<string, number>> {
     const rows = await this.model.aggregate<{ _id: string; n: number }>([
       { $match: { kind: 'author', target_id: { $in: [...author_ids] } } }, { $group: { _id: '$target_id', n: { $sum: 1 } } },

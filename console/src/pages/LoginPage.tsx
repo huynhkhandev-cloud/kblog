@@ -25,14 +25,22 @@ export function LoginPage() {
     } finally { set_busy(false) }
   }
   return (
-    <section className="panel lg lg-strong" style={{ maxWidth: 480, margin: '12vh auto 0' }}>
-      <h1 style={{ fontSize: '2rem' }}>Console sign in</h1>
-      <form className="stack" onSubmit={(event) => void submit(event)}>
-        <Field label="Email" name="email" type="email" autoComplete="username" value={email} onChange={(event) => set_email(event.target.value)} required />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => set_password(event.target.value)} required />
-        {error && <p className="notice error" role="alert">{error}</p>}
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-      </form>
-    </section>
+    <div className="signin lg lg-strong">
+      <div className="signin-art">
+        <span>kbog <b>console</b></span>
+        <h2>Keep the stories good.</h2>
+        <ul><li>Review reports and comments</li><li>Look after posts, people and topics</li><li>See how the week is going</li></ul>
+      </div>
+      <section>
+        <h1>Sign in</h1>
+        <p className="muted">For editors and admins.</p>
+        <form className="stack" onSubmit={(event) => void submit(event)}>
+          <Field label="Email" name="email" type="email" autoComplete="username" value={email} onChange={(event) => set_email(event.target.value)} required />
+          <Field label="Password" name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => set_password(event.target.value)} required />
+          {error && <p className="notice error" role="alert">{error}</p>}
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        </form>
+      </section>
+    </div>
   )
 }

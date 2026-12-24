@@ -1,8 +1,17 @@
-import { NavLink, Navigate, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { is_staff, useSession } from '../hooks/useSession'
 import { useTheme } from '../hooks/useTheme'
+import { Icon, type IconName } from './Icon'
 import { Skeletons } from './State'
 import { Wallpaper } from './Wallpaper'
+
+const MAIN: readonly (readonly [string, IconName, string])[] = [
+  ['/', 'home', 'Home'], ['/activity', 'chart', 'Activity'], ['/posts', 'posts', 'Posts'], ['/comments', 'comment', 'Comments'], ['/reports', 'flag', 'Reports'],
+]
+const ADMIN: typeof MAIN = [
+  ['/users', 'users', 'Users'], ['/taxonomy/categories', 'folder', 'Categories'], ['/taxonomy/tags', 'tag', 'Tags'], ['/settings', 'gear', 'Settings'], ['/audit', 'clock', 'Audit'],
+]
+const link = ([to, icon, label]: (typeof MAIN)[number]) => <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}</NavLink>
 
 export function Shell() {
   const { profile, loading, sign_out } = useSession()
@@ -25,22 +34,21 @@ export function Shell() {
     <div className="glass-scope shell">
       <Wallpaper />
       <a className="sr-only skip-link" href="#main">Skip to content</a>
-      <header className="shell-header lg">
-        <span className="brand">kbog <b>console</b></span>
-        <nav className="nav" aria-label="Console navigation">
-          <NavLink to="/" end>Activity</NavLink>
-          <NavLink to="/posts">Posts</NavLink>
-          <NavLink to="/comments">Comments</NavLink>
-          <NavLink to="/reports">Reports</NavLink>
-          {admin && <NavLink to="/users">Users</NavLink>}
-          {admin && <NavLink to="/taxonomy/categories">Categories</NavLink>}
-          {admin && <NavLink to="/taxonomy/tags">Tags</NavLink>}
-          {admin && <NavLink to="/settings">Settings</NavLink>}
-          {admin && <NavLink to="/audit">Audit</NavLink>}
-        </nav>
-        <button type="button" className="btn btn-ghost btn-small" onClick={toggle} aria-pressed={theme === 'dark'}>{theme === 'dark' ? 'Light' : 'Dark'}</button>
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => void sign_out()}>Sign out</button>
+      <header className="topbar">
+        <Link className="brand lg lg-strong" to="/">kbog <b>console</b></Link>
+        <div className="account lg lg-strong">
+          <span className="account-face" aria-hidden="true">{profile.display_name.charAt(0).toUpperCase()}</span>
+          <span className="account-name">{profile.display_name}<small>{profile.role}</small></span>
+          <button type="button" className="round" onClick={toggle} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} title={theme === 'dark' ? 'Light' : 'Dark'}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
+          <button type="button" className="round" onClick={() => void sign_out()} aria-label="Sign out" title="Sign out"><Icon name="logout" size={18} /></button>
+        </div>
       </header>
+      <aside className="side lg lg-strong">
+        <nav aria-label="Console navigation">
+          {MAIN.map(link)}
+          {admin && <><p>Administration</p>{ADMIN.map(link)}</>}
+        </nav>
+      </aside>
       <main id="main" tabIndex={-1} className="shell-main"><Outlet /></main>
     </div>
   )

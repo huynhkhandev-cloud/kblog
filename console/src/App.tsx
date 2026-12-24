@@ -1,9 +1,11 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { AdminOnly, Shell } from './components/Shell'
+import { Wallpaper } from './components/Wallpaper'
 import { SessionProvider } from './hooks/useSession'
 import { AuditPage } from './pages/AuditPage'
 import { CommentsPage } from './pages/CommentsPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { PostDetailPage, PostsPage } from './pages/PostsPage'
 import { ReportsPage } from './pages/ReportsPage'
@@ -16,9 +18,10 @@ export default function App() {
     <BrowserRouter>
       <SessionProvider>
         <Routes>
-          <Route path="login" element={<div className="glass-scope shell"><main className="shell-main"><LoginPage /></main></div>} />
+          <Route path="login" element={<div className="glass-scope shell"><Wallpaper /><main className="shell-main"><LoginPage /></main></div>} />
           <Route element={<Shell />}>
-            <Route index element={<DashboardPage />} />
+            <Route index element={<HomePage />} />
+            <Route path="activity" element={<DashboardPage />} />
             <Route path="posts" element={<PostsPage />} />
             <Route path="posts/:id" element={<PostDetailPage />} />
             <Route path="comments" element={<CommentsPage />} />

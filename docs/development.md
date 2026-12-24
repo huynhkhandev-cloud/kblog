@@ -77,6 +77,17 @@ STAFF_FIXTURE_EMAIL=you@example.com npm --prefix api run gateway:fixture
 
 4. Open `http://localhost:5175`. Leaving the three variables unset keeps console routes open in local and test, and closed in production.
 
+## Migrations
+
+Run the migration step before `db:indexes` on each release, as the release identity. It records each
+migration by name with a checksum and a ten minute lease, resumes a failed one from its checkpoint, and stops
+when a recorded migration has been edited. Add a new migration under `api/src/operations/migrations/` and
+append it to the registry; never edit one that has run.
+
+```bash
+npm --prefix api run build && npm --prefix api run migrate
+```
+
 ## Seed and counter repair
 
 Run these as the release identity. Both are safe to repeat:

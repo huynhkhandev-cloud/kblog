@@ -206,3 +206,11 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(4px);
    touch-action is what iOS Safari honours; it ignores user-scalable=no. */
 html { overflow-x: clip; }
 html, body { overscroll-behavior: none; touch-action: pan-x pan-y; }
+
+/* Signed in there are five tabs and a name: below these widths, labels fold into their icons (still read aloud). */
+@media (max-width: 1180px) {
+  .menubar .tool-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 1080px) {
+  .nav:has(a:nth-of-type(4)) a:not([aria-current='page']) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

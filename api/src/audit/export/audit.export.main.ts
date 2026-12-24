@@ -6,11 +6,14 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { mongo_uri, mongoose_options } from '../../platform/database/database.options.js';
-import { AuditModule } from '../audit.module.js';
+import { AuditMongoRepository, AUDIT_MODEL } from '../repositories/audit.mongo.repository.js';
+import { AuditRepository } from '../repositories/audit.repository.js';
+import { audit_event_schema } from '../schemas/audit.event.schema.js';
 import { AuditExportService, type ExportCheckpoint } from './audit.export.service.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), MongooseModule.forRoot(mongo_uri(), mongoose_options()), AuditModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), MongooseModule.forRoot(mongo_uri(), mongoose_options()), MongooseModule.forFeature([{ name: AUDIT_MODEL, schema: audit_event_schema }])],
+  providers: [{ provide: AuditRepository, useClass: AuditMongoRepository }, AuditExportService],
 })
 class AuditExportModule {}
 

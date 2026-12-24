@@ -7,6 +7,7 @@ import { useI18n } from '../../lib/i18n'
 import { IMAGE_MAX_BYTES, IMAGE_TYPES, upload_image } from '../../lib/media.upload'
 import { spoken_name } from '../../lib/names'
 import { Avatar } from '../article/Avatar'
+import { AiAssist } from '../editor/AiAssist'
 import { Icon } from '../Icon'
 import { PostModal } from '../PostModal'
 
@@ -36,6 +37,8 @@ export function CreatePostDialog({ ref, name, photo, on_photo, on_pick_photo, on
   const [body, set_body] = useState('')
   const [category, set_category] = useState('')
   const [sending, set_sending] = useState(false)
+  const [assist, set_assist] = useState(false)
+  const [ai_assisted, set_ai_assisted] = useState(false)
   const [error, set_error] = useState('')
   // Kept after a failure, so trying again neither leaves a second draft nor uploads the photo twice.
   const draft = useRef<OwnPost>(undefined)
@@ -59,6 +62,7 @@ export function CreatePostDialog({ ref, name, photo, on_photo, on_pick_photo, on
       // Single line breaks are kept as the writer typed them.
       const working = {
         title: heading, markdown: body.replace(/([^\n])\n(?=[^\n])/g, '$1  \n'), category_id, tag_ids: [],
+        ...(ai_assisted && { ai_assisted: true }),
         ...(photo && { cover_id: uploaded.current!.id, cover_alt: heading.slice(0, TITLE_MAX) }),
       }
       draft.current = draft.current
@@ -68,6 +72,8 @@ export function CreatePostDialog({ ref, name, photo, on_photo, on_pick_photo, on
       draft.current = undefined
       set_title('')
       set_body('')
+      set_ai_assisted(false)
+      set_assist(false)
       on_photo(undefined)
       dialog?.close()
       on_published()
@@ -92,6 +98,7 @@ export function CreatePostDialog({ ref, name, photo, on_photo, on_pick_photo, on
         </div>
         <input className="modal-title" aria-label={t('postbox.title')} placeholder={t('postbox.title')} value={title} maxLength={TITLE_MAX} onChange={(event) => set_title(event.target.value)} />
         <textarea aria-label={t('postbox.body')} placeholder={t('postbox.prompt', { name: spoken_name(name).split(' ').at(-1)! })} value={body} required autoFocus onChange={(event) => set_body(event.target.value)} />
+        {assist && <AiAssist current={body} format="post" on_use={(written) => { set_body(written.markdown); if (!title.trim()) set_title(written.title); set_ai_assisted(true); set_assist(false) }} />}
         {preview && (
           <figure className="create-photo">
             <img src={preview} alt="" />
@@ -103,6 +110,7 @@ export function CreatePostDialog({ ref, name, photo, on_photo, on_pick_photo, on
         <div className="create-add">
           <strong>{t('postbox.add')}</strong>
           <div>
+            <button type="button" className="add-button spark" aria-label={t('ai.suggest')} title={t('ai.suggest')} aria-expanded={assist} onClick={() => set_assist((open) => !open)}>✦</button>
             <button type="button" className="add-button photo" aria-label={t('postbox.photo')} title={t('postbox.photo')} onClick={on_pick_photo}><Icon name="image" /></button>
             <Link className="add-button" aria-label={t('postbox.long')} title={t('postbox.long')} to="/studio/new"><Icon name="pen" /></Link>
           </div>

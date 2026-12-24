@@ -10,6 +10,7 @@ const copy_schema = new Schema({
   tag_ids: { type: [String], default: [] },
   cover_id: { type: String },
   cover_alt: { type: String, maxlength: 160 },
+  ai_assisted: { type: Boolean },
 }, { _id: false });
 
 const snapshot_schema = new Schema({
@@ -23,6 +24,7 @@ const snapshot_schema = new Schema({
   excerpt: { type: String, required: true, maxlength: 240 },
   renderer_version: { type: Number, required: true },
   markdown: { type: String, required: true },
+  ai_assisted: { type: Boolean },
 }, { _id: false });
 
 export const post_schema = new Schema({

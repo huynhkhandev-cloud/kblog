@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type Ref } from 'react'
 import { useAsync } from '../../hooks/useAsync'
 import { api, ApiError } from '../../lib/api.client'
 import type { MediaState } from '../../lib/api.types'
@@ -7,6 +7,7 @@ import { IMAGE_MAX_BYTES, IMAGE_TYPES, upload_image } from '../../lib/media.uplo
 import { Icon } from '../Icon'
 
 interface CoverUploaderProps {
+  input_ref?: Ref<HTMLInputElement>
   cover_id?: string
   cover_alt: string
   preview_url?: string
@@ -15,7 +16,7 @@ interface CoverUploaderProps {
 }
 
 /** The wide drop area above the title: checks the file, sends it to storage and waits for processing. */
-export function CoverUploader({ cover_id, cover_alt, preview_url, on_change, on_alt }: CoverUploaderProps) {
+export function CoverUploader({ input_ref, cover_id, cover_alt, preview_url, on_change, on_alt }: CoverUploaderProps) {
   const { t } = useI18n()
   const [busy, set_busy] = useState(false)
   const [message, set_message] = useState('')
@@ -48,7 +49,7 @@ export function CoverUploader({ cover_id, cover_alt, preview_url, on_change, on_
     void pick(event.dataTransfer.files[0])
   }
 
-  const input = <input type="file" accept={IMAGE_TYPES.join(',')} disabled={busy} onChange={(event) => { void pick(event.target.files?.[0]); event.target.value = '' }} />
+  const input = <input ref={input_ref} type="file" accept={IMAGE_TYPES.join(',')} disabled={busy} onChange={(event) => { void pick(event.target.files?.[0]); event.target.value = '' }} />
 
   return (
     <div className="cover" onDragOver={(event) => { event.preventDefault(); set_over(true) }} onDragLeave={() => set_over(false)} onDrop={drop} data-over={over || undefined}>

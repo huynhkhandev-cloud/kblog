@@ -19,6 +19,7 @@ export interface NewCopy {
   readonly tag_ids: readonly string[];
   readonly cover_id?: string;
   readonly cover_alt?: string;
+  readonly ai_assisted?: boolean;
 }
 
 const invalid = (path: string, issue: string) =>
@@ -34,7 +35,7 @@ export class PostsService {
     const now = new Date();
     const post: Post = {
       _id: new_uuid_v7(), author_id, status: 'draft', version: 1, like_count: 0, comment_count: 0, engagement_revision: 0, created_at: now, updated_at: now,
-      working: { title: input.title, markdown: input.markdown, tag_ids: [...input.tag_ids], ...(input.category_id && { category_id: input.category_id }),
+      working: { title: input.title, markdown: input.markdown, tag_ids: [...input.tag_ids], ...(input.category_id && { category_id: input.category_id }), ...(input.ai_assisted && { ai_assisted: true }),
         ...(input.cover_id && input.cover_alt && { cover_id: input.cover_id, cover_alt: input.cover_alt }) },
     };
     await this.posts.insert(post);
@@ -114,7 +115,7 @@ export class PostsService {
 
   private snapshot(working: Copy, category_id: string): Snapshot {
     return {
-      title: working.title, category_id, tag_ids: [...working.tag_ids], markdown: working.markdown, ...render_markdown(working.markdown),
+      title: working.title, category_id, tag_ids: [...working.tag_ids], markdown: working.markdown, ...render_markdown(working.markdown), ...(working.ai_assisted && { ai_assisted: true }),
       ...(working.cover_id && working.cover_alt && { cover_id: working.cover_id, cover_alt: working.cover_alt }),
     };
   }

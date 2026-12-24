@@ -1,27 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Avatar } from '../components/article/Avatar'
+import '../components/article/article.css'
+import { CoAuthor } from '../components/CoAuthor'
+import { AiAssist, type Written } from '../components/editor/AiAssist'
 import { CoverUploader } from '../components/editor/CoverUploader'
+import { RichEditor, type RichEditorHandle } from '../components/editor/RichEditor'
+import { PostModal } from '../components/PostModal'
 import '../components/editor/editor.css'
 import { Icon } from '../components/Icon'
 import { ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
+import { useSession } from '../hooks/useSession'
 import { api, ApiError } from '../lib/api.client'
 import type { Copy, OwnPost, Page, Term } from '../lib/api.types'
 import { useI18n } from '../lib/i18n'
 import type { MessageKey } from '../lib/messages'
+import { spoken_name } from '../lib/names'
 
 const AUTOSAVE_MS = 2000
 const EMPTY: Copy = { title: '', markdown: '', tag_ids: [] }
-const WORDS_PER_MINUTE = 220
-const TOOLS = [
-  { kind: 'heading', face: 'H' }, { kind: 'bold', face: 'B' }, { kind: 'italic', face: 'I' },
-  { kind: 'link', face: <Icon name="link" size={17} /> }, { kind: 'list', face: '•' }, { kind: 'code', face: '</>' },
-] as const
+const EMOJI = ['😀', '😂', '🥹', '😍', '🤔', '😮', '😢', '😡', '👍', '👏', '🙏', '💪', '🔥', '🎉', '💡', '🚀', '❤️', '☕']
+const CO_AUTHOR = 'Kati'
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'failed' | 'conflict'
-
-const wrap = (text: string, start: number, end: number, before: string, after = before) =>
-  ({ text: text.slice(0, start) + before + text.slice(start, end) + after + text.slice(end), cursor: end + before.length + after.length })
 
 export function EditorPage() {
   const { t } = useI18n()
@@ -43,7 +45,12 @@ export function EditorPage() {
   /** A draft created here is already on screen, so loading it again must not replace what has been typed since. */
   const created = useRef<string>(undefined)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const area = useRef<HTMLTextAreaElement>(null)
+  const writing = useRef<RichEditorHandle>(null)
+  const cover_input = useRef<HTMLInputElement>(null)
+  const full_preview = useRef<HTMLDialogElement>(null)
+  const [panel, set_panel] = useState<'ai' | 'emoji'>()
+  const [tag_query, set_tag_query] = useState('')
+  const { profile } = useSession()
   /** Timers must call the newest save, whose closure holds the post created by an earlier save. */
   const latest_save = useRef<() => Promise<OwnPost | undefined>>(async () => undefined)
 
@@ -118,23 +125,14 @@ export function EditorPage() {
     }
   }
 
-  const toolbar = (kind: 'bold' | 'italic' | 'link' | 'list' | 'code' | 'heading') => {
-    const node = area.current
-    if (!node) return
-    const { selectionStart: start, selectionEnd: end } = node
-    const text = copy.markdown
-    const out = kind === 'bold' ? wrap(text, start, end, '**')
-      : kind === 'italic' ? wrap(text, start, end, '*')
-      : kind === 'code' ? wrap(text, start, end, '\n```\n', '\n```\n')
-      : kind === 'link' ? wrap(text, start, end, '[', '](https://)')
-      : kind === 'heading' ? wrap(text, start, end, '## ', '')
-      : wrap(text, start, end, '- ', '')
-    edit({ markdown: out.text })
-    requestAnimationFrame(() => { node.focus(); node.setSelectionRange(out.cursor, out.cursor) })
-  }
-
   const show_preview = async () => {
     set_preview((await api.post<{ html: string }>('/me/preview', { markdown: copy.markdown })).html)
+    full_preview.current?.showModal()
+  }
+
+  const take = (written: Written) => {
+    edit({ markdown: written.markdown, ai_assisted: true, ...(!copy.title.trim() && { title: written.title }) })
+    set_panel(undefined)
   }
 
   if (existing && loaded.loading && !post) return <Skeletons count={1} />
@@ -144,24 +142,28 @@ export function EditorPage() {
   const label: MessageKey = !post && title_missing ? 'editor.needs_title' : `editor.${status}`
   const toggle_tag = (tag_id: string) => edit({ tag_ids: copy.tag_ids.includes(tag_id) ? copy.tag_ids.filter((value) => value !== tag_id) : [...copy.tag_ids, tag_id] })
   const words = copy.markdown.trim() ? copy.markdown.trim().split(/\s+/).length : 0
-  const checks: { label: MessageKey; done: boolean }[] = [
-    { label: 'editor.check_title', done: !title_missing },
-    { label: 'editor.check_body', done: words > 0 },
-    { label: 'editor.check_category', done: !!copy.category_id },
-  ]
+  const name = profile?.display_name ?? ''
+  const excerpt = copy.markdown.replace(/^\s*([-+]|\d+\.)\s+/gm, '').replace(/[#>*_`\\]|\[|\]\([^)]*\)/g, '').trim()
+  const picture = copy.cover_id ? cover_preview : undefined
+  const needle = tag_query.trim().toLowerCase()
+  const shown_tags = (tags.data?.items ?? []).filter((term) => copy.tag_ids.includes(term.id) || term.name.toLowerCase().includes(needle))
+  const co_author = copy.ai_assisted ? { display_name: CO_AUTHOR, is_ai: true as const } : undefined
 
   return (
     <div className="studio">
-      <div className="studio-bar lg lg-strong">
-        <Link className="studio-back" to="/studio"><Icon name="arrow" size={18} /><span>{t('nav.my_posts')}</span></Link>
-        <span className="studio-state" data-state={!post && title_missing ? 'empty' : status} role="status" aria-live="polite">{t(label)}</span>
-        <div className="studio-modes lg-track" role="group" aria-label={t('editor.mode')}>
-          <button type="button" aria-pressed={preview === undefined} className={preview === undefined ? 'lg-thumb' : ''} onClick={() => set_preview(undefined)}>{t('editor.write')}</button>
-          <button type="button" aria-pressed={preview !== undefined} className={preview !== undefined ? 'lg-thumb' : ''} onClick={() => void show_preview()}>{t('editor.preview')}</button>
+      <header className="studio-head">
+        <Link className="studio-back lg lg-strong" to="/studio" aria-label={t('nav.my_posts')} title={t('nav.my_posts')}><Icon name="arrow" size={20} /></Link>
+        <div className="studio-heading">
+          <h1>{t(existing ? 'editor.edit' : 'editor.create')}</h1>
+          <p>{t('editor.subtitle')}</p>
+          <span className="studio-state" data-state={!post && title_missing ? 'empty' : status} role="status" aria-live="polite">{t(label)}</span>
         </div>
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => void save()} disabled={status === 'saving' || title_missing}>{t('editor.save')}</button>
-        <button type="button" className="btn btn-primary btn-small" onClick={() => void publish()} disabled={status === 'saving' || status === 'conflict' || title_missing}><Icon name="send" size={16} />{t(post?.status === 'published' ? 'editor.publish_changes' : 'postbox.publish')}</button>
-      </div>
+        <div className="studio-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => void show_preview()} disabled={!copy.markdown.trim()}><Icon name="eye" size={18} />{t('editor.preview')}</button>
+          <button type="button" className="btn btn-ghost" onClick={() => void save()} disabled={status === 'saving' || title_missing}><Icon name="bookmark" size={18} />{t('editor.save_draft')}</button>
+          <button type="button" className="btn btn-primary" onClick={() => void publish()} disabled={status === 'saving' || status === 'conflict' || title_missing}><Icon name="send" size={18} />{t(post?.status === 'published' ? 'editor.publish_changes' : 'postbox.publish')}</button>
+        </div>
+      </header>
 
       {error && status !== 'conflict' && <ErrorNotice error={error} retry={() => void save()} />}
       {status === 'conflict' && (
@@ -172,53 +174,77 @@ export function EditorPage() {
       )}
 
       <div className="editor-grid">
-        <section className="paper lg lg-strong" aria-label={t('editor.story')}>
-          <CoverUploader cover_id={copy.cover_id} cover_alt={copy.cover_alt ?? ''} preview_url={cover_preview}
-            on_change={(cover_id, url) => { set_cover_preview(url); edit(cover_id ? { cover_id } : { cover_id: undefined, cover_alt: undefined }) }}
+        <div className="studio-main">
+          <CoverUploader input_ref={cover_input} cover_id={copy.cover_id} cover_alt={copy.cover_alt ?? ''} preview_url={cover_preview}
+            on_change={(cover_id, url) => { set_cover_preview(url); edit(cover_id ? { cover_id, cover_alt: copy.cover_alt ?? (copy.title.trim() || t('editor.add_cover')) } : { cover_id: undefined, cover_alt: undefined }) }}
             on_alt={(cover_alt) => edit({ cover_alt })} />
-          <textarea className="paper-title" rows={1} aria-label={t('editor.title')} placeholder={t('editor.title')} value={copy.title} maxLength={160}
-            onChange={(event) => edit({ title: event.target.value.replace(/\n/g, ' ') })} aria-invalid={error?.fields.some((f) => f.path.endsWith('title'))} />
-          {preview === undefined ? (
-            <>
-              <div className="paper-tools" role="toolbar" aria-label={t('editor.formatting')}>
-                {TOOLS.map(({ kind, face }) => <button key={kind} type="button" data-kind={kind} aria-label={t(`editor.tool_${kind}`)} title={t(`editor.tool_${kind}`)} onClick={() => toolbar(kind)}>{face}</button>)}
+
+          <section className="paper lg lg-strong" aria-label={t('editor.body')}>
+            <div className="paper-who">
+              <Avatar name={name} />
+              <strong>{spoken_name(name)}</strong>
+              <span className="paper-public">{t('editor.public')}</span>
+              <CoAuthor post={{ co_author }} />
+            </div>
+            <textarea className="paper-title" rows={1} aria-label={t('editor.title')} placeholder={t('editor.title_hint')} value={copy.title} maxLength={160}
+              onChange={(event) => edit({ title: event.target.value.replace(/\n/g, ' ') })} aria-invalid={error?.fields.some((f) => f.path.endsWith('title'))} />
+            <RichEditor ref={writing} value={copy.markdown} on_change={(markdown) => edit({ markdown })} count={t('editor.words', { n: words })}
+              actions={<>
+                <button type="button" className="add-chip ai" aria-expanded={panel === 'ai'} onClick={() => set_panel(panel === 'ai' ? undefined : 'ai')}><span aria-hidden="true">✦</span>{t('ai.suggest')}</button>
+                <button type="button" className="add-chip" onClick={() => cover_input.current?.click()}><Icon name="image" size={18} />{t('editor.add_cover')}</button>
+                <button type="button" className="add-chip" aria-expanded={panel === 'emoji'} onMouseDown={(event) => event.preventDefault()} onClick={() => set_panel(panel === 'emoji' ? undefined : 'emoji')}><span aria-hidden="true">☺</span>{t('editor.emoji')}</button>
+              </>} />
+            {panel === 'emoji' && (
+              <div className="emoji-grid">
+                {EMOJI.map((face) => <button key={face} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => writing.current?.insert(face)}>{face}</button>)}
               </div>
-              <textarea className="paper-body" ref={area} aria-label={t('editor.body')} placeholder={t('postbox.body')} value={copy.markdown} onChange={(event) => edit({ markdown: event.target.value })} />
-            </>
-          ) : (
-            <div className="prose paper-preview" dangerouslySetInnerHTML={{ __html: preview }} />
-          )}
-          <footer className="paper-foot">
-            <span>{t('editor.words', { n: words })}</span>
-            {words > 0 && <span>{t('editor.minutes', { n: Math.max(1, Math.round(words / WORDS_PER_MINUTE)) })}</span>}
-            <span>Markdown</span>
-          </footer>
-        </section>
+            )}
+            {panel === 'ai' && <AiAssist current={copy.markdown} format="article" on_use={take} />}
+          </section>
+        </div>
 
         <aside className="studio-side">
-          <fieldset className="side-card lg">
-            <legend>{t('search.category')}</legend>
+          <section className="side-card lg lg-strong" aria-label={t('editor.preview')}>
+            <h2><Icon name="eye" size={18} />{t('editor.preview')}</h2>
+            <div className="mini">
+              <div className="mini-head"><Avatar name={name} /><div><strong>{spoken_name(name)}</strong><small>{t('editor.just_now')} · {t('editor.public')}</small></div></div>
+              <div className="mini-cover">{picture ? <img src={picture} alt="" /> : <Icon name="image" size={40} />}</div>
+              <strong className="mini-title">{copy.title.trim() || t('editor.title_hint')}</strong>
+              <p>{excerpt || t('editor.placeholder')}</p>
+              <div className="mini-actions" aria-hidden="true"><span><Icon name="thumb" size={16} />{t('react.like')}</span><span><Icon name="comment" size={16} />{t('dock.comment')}</span><span><Icon name="share" size={16} />{t('comments.share')}</span></div>
+            </div>
+          </section>
+
+          <section className="side-card lg" aria-label={t('editor.settings')}>
+            <h2>{t('editor.settings')}</h2>
+            <h3>{t('search.category')}</h3>
             <div className="chips">
               {categories.data?.items.map((term) => <button key={term.id} type="button" className="chip" aria-pressed={copy.category_id === term.id} onClick={() => edit({ category_id: copy.category_id === term.id ? undefined : term.id })}>{term.name}</button>)}
             </div>
-          </fieldset>
-          {!!tags.data?.items.length && (
-            <fieldset className="side-card lg">
-              <legend>{t('editor.tags')}</legend>
-              <div className="chips">
-                {tags.data.items.map((term) => <button key={term.id} type="button" className="chip" aria-pressed={copy.tag_ids.includes(term.id)} onClick={() => toggle_tag(term.id)}>#{term.name}</button>)}
-              </div>
-            </fieldset>
-          )}
-          <div className="side-card lg">
-            <h2>{t('editor.ready')}</h2>
-            <ul className="checks">
-              {checks.map((check) => <li key={check.label} data-done={check.done || undefined}><span aria-hidden="true">{check.done && <Icon name="check" size={14} />}</span>{t(check.label)}</li>)}
-            </ul>
+            {!!tags.data?.items.length && (
+              <>
+                <h3>{t('editor.tags')}</h3>
+                <input className="tag-find" aria-label={t('editor.add_tag')} placeholder={t('editor.add_tag')} value={tag_query} onChange={(event) => set_tag_query(event.target.value)} />
+                <div className="chips">
+                  {shown_tags.map((term) => <button key={term.id} type="button" className="chip" aria-pressed={copy.tag_ids.includes(term.id)} onClick={() => toggle_tag(term.id)}>#{term.name}</button>)}
+                </div>
+              </>
+            )}
+            <h3>{t('editor.audience')}</h3>
+            <p className="audience">{t('editor.public')}</p>
             {post?.status === 'published' && post.slug && <Link to={`/posts/${post.slug}`}>{t('editor.view_live')}</Link>}
-          </div>
+            <p className="tip">{t('editor.tip')}</p>
+          </section>
         </aside>
       </div>
+
+      <PostModal ref={full_preview} id="full-preview" title={t('editor.preview')}>
+        <article className="full-preview">
+          <h1>{copy.title}</h1>
+          {picture && <img src={picture} alt="" />}
+          <div className="prose" dangerouslySetInnerHTML={{ __html: preview ?? '' }} />
+        </article>
+      </PostModal>
     </div>
   )
 }

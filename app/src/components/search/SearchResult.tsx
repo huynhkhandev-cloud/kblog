@@ -4,6 +4,7 @@ import type { PostCard } from '../../lib/api.types'
 import { hue_of } from '../../lib/hue'
 import { useI18n } from '../../lib/i18n'
 import { AiBadge } from '../AiBadge'
+import { CoAuthor } from '../CoAuthor'
 import { Icon } from '../Icon'
 
 /** Marks the searched words. Text nodes only, so nothing typed can become markup. */
@@ -26,7 +27,7 @@ export function SearchResult({ post, query }: { post: PostCard; query: string })
         <p><Highlight text={post.excerpt} query={query} /></p>
         <div className="meta">
           <Link to={`/categories/${post.category.slug}`}>{post.category.name}</Link>
-          <span><Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} /></span>
+          <span><Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} /><CoAuthor post={post} /></span>
           <time dateTime={post.published_at}>{date(post.published_at)}</time>
           <span>{t('common.likes', { n: post.like_count })}</span>
         </div>

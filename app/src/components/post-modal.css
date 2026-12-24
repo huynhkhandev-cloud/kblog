@@ -38,3 +38,4 @@ select.modal-pill { cursor: pointer; }
 .post-modal .modal-submit { justify-content: center; width: 100%; min-height: 46px; }
 .post-modal .modal-submit:disabled { background: var(--surface-muted); color: var(--text-muted); box-shadow: none; opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .post-modal[open] { animation: none; } }
+.add-button.spark { color: #a855f7; font-size: 1.3rem; }

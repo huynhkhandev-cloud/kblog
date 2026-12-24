@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { PostCard } from '../../lib/api.types'
 import { AiBadge } from '../AiBadge'
+import { CoAuthor } from '../CoAuthor'
 import { useI18n } from '../../lib/i18n'
 
 const hue_of = (text: string): number => [...text].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 7)
@@ -42,7 +43,7 @@ export function PostIndex({ posts }: { posts: readonly PostCard[] }) {
             </div>
             <div className="idx-meta meta">
               <Link className="chip" to={`/categories/${post.category.slug}`}>{post.category.name}</Link>
-              <span><Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} /></span>
+              <span><Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} /><CoAuthor post={post} /></span>
               <time dateTime={post.published_at}>{date(post.published_at)}</time>
             </div>
           </li>

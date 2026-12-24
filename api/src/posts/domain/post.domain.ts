@@ -13,6 +13,8 @@ export interface Copy {
   readonly tag_ids: readonly string[];
   readonly cover_id?: string;
   readonly cover_alt?: string;
+  /** Set once the AI assistant has written or rewritten part of the post; it is then credited as co-author. */
+  readonly ai_assisted?: boolean;
 }
 
 /** The released version readers see. */
@@ -27,6 +29,7 @@ export interface Snapshot {
   readonly excerpt: string;
   readonly renderer_version: number;
   readonly markdown: string;
+  readonly ai_assisted?: boolean;
 }
 
 export interface Post {
@@ -55,4 +58,5 @@ export interface CopyChange {
   readonly tag_ids?: readonly string[];
   readonly cover_id?: string | null;
   readonly cover_alt?: string;
+  readonly ai_assisted?: true;
 }

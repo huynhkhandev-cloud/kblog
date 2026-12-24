@@ -13,6 +13,7 @@ export const copy_schema = z.object({
   tag_ids,
   cover_id: id.optional(),
   cover_alt: z.string().trim().min(1).max(160).optional(),
+  ai_assisted: z.literal(true).optional(),
 }).strict().refine((v) => (v.cover_id === undefined) === (v.cover_alt === undefined), { message: 'cover_id and cover_alt go together.' });
 
 const working_change_schema = z.object({
@@ -22,6 +23,7 @@ const working_change_schema = z.object({
   tag_ids: tag_ids.optional(),
   cover_id: id.nullable().optional(),
   cover_alt: z.string().trim().min(1).max(160).optional(),
+  ai_assisted: z.literal(true).optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, { message: 'Supply at least one field to change.' });
 
 export const save_copy_schema = z.object({ working: working_change_schema, version }).strict();

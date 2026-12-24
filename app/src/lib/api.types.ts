@@ -7,6 +7,7 @@ export interface Cover {
 export interface PostCard {
   id: string; slug: string; title: string; author: Author; category: Term; tags: Term[]; cover?: Cover
   excerpt: string; published_at: string; live_updated_at: string; like_count: number; comment_count: number
+  co_author?: { display_name: string; is_ai: true }
 }
 export interface Article extends PostCard { html: string }
 export interface Page<T> { items: T[]; next_cursor: string | null }
@@ -21,7 +22,7 @@ export interface Comment {
   parent_id?: string; deleted?: true; reactions: Partial<Record<ReactionKind, number>>; replies?: Comment[]
 }
 export interface Share { id: string; note?: string; created_at: string; post: PostCard }
-export interface Copy { title: string; markdown: string; category_id?: string; tag_ids: string[]; cover_id?: string; cover_alt?: string }
+export interface Copy { title: string; markdown: string; category_id?: string; tag_ids: string[]; cover_id?: string; cover_alt?: string; ai_assisted?: boolean }
 export type OwnStatus = 'draft' | 'published' | 'archived' | 'hidden'
 export interface OwnPost {
   id: string; status: OwnStatus; slug?: string; working: Copy; version: number

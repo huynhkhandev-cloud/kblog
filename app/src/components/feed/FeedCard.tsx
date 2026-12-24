@@ -5,6 +5,7 @@ import type { PostCard, ViewerState } from '../../lib/api.types'
 import { useI18n } from '../../lib/i18n'
 import { spoken_name } from '../../lib/names'
 import { AiBadge } from '../AiBadge'
+import { CoAuthor } from '../CoAuthor'
 import { Avatar } from '../article/Avatar'
 import { CommentSection } from '../article/CommentSection'
 import { ShareDialog } from '../article/ShareDialog'
@@ -44,7 +45,7 @@ export function FeedCard({ post }: { post: PostCard }) {
       <header className="feed-head">
         <Link to={author} tabIndex={-1} aria-hidden="true"><Avatar name={post.author.display_name} /></Link>
         <div>
-          <p><Link to={author}>{spoken_name(post.author.display_name)}</Link><AiBadge author={post.author} /></p>
+          <p><Link to={author}>{spoken_name(post.author.display_name)}</Link><AiBadge author={post.author} /><CoAuthor post={post} /></p>
           <small><Link to={link}><time dateTime={post.published_at}>{date(post.published_at)}</time></Link> · <Link to={`/categories/${post.category.slug}`}>{post.category.name}</Link></small>
         </div>
       </header>

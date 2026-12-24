@@ -35,6 +35,8 @@ export interface CoverView {
 
 export interface PostCardView {
   readonly cover?: CoverView;
+  /** The AI assistant's name, when it helped write the post. */
+  readonly co_author?: { readonly display_name: string; readonly is_ai: true };
   readonly id: string;
   readonly slug: string;
   readonly title: string;
@@ -118,6 +120,7 @@ export class PostViewMapper {
         category: terms.get(live.category_id)!, tags: live.tag_ids.map((id) => terms.get(id)).filter((t): t is TermRef => t !== undefined),
         excerpt: live.excerpt, published_at: post.published_at!.toISOString(), live_updated_at: post.live_updated_at!.toISOString(),
         like_count: post.like_count, comment_count: post.comment_count, ...(covers.has(post._id) && { cover: covers.get(post._id)! }),
+        ...(live.ai_assisted && { co_author: { display_name: (process.env.AI_BOT_NAME ?? 'kbog AI').trim(), is_ai: true as const } }),
       };
     });
   }

@@ -87,6 +87,7 @@ export class PostsMongoRepository extends PostsRepository {
     if (change.cover_id === null) { unset['working.cover_id'] = 1; unset['working.cover_alt'] = 1; }
     else if (change.cover_id !== undefined) set['working.cover_id'] = change.cover_id;
     if (change.cover_alt !== undefined && change.cover_id !== null) set['working.cover_alt'] = change.cover_alt;
+    if (change.ai_assisted) set['working.ai_assisted'] = true;
     return (await this.model.findOneAndUpdate(
       { _id: id, author_id, version, status: { $in: WRITABLE } },
       { $set: set, ...(Object.keys(unset).length > 0 && { $unset: unset }), $inc: { version: 1 } },

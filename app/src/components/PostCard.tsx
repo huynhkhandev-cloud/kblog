@@ -1,4 +1,5 @@
 import { AiBadge } from './AiBadge'
+import { CoAuthor } from './CoAuthor'
 import { Link } from 'react-router'
 import { useI18n } from '../lib/i18n'
 import type { PostCard as PostCardData } from '../lib/api.types'
@@ -16,7 +17,7 @@ export function PostCard({ post }: { post: PostCardData }) {
         <h3><Link to={`/posts/${post.slug}`}>{post.title}</Link></h3>
         <p className="muted" style={{ margin: 0 }}>{post.excerpt}</p>
         <div className="meta">
-          <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} />
+          <Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} /><CoAuthor post={post} />
           <time dateTime={post.published_at}>{date(post.published_at)}</time>
           <span>{t('common.likes', { n: post.like_count })}</span>
           <span>{t('common.comments', { n: post.comment_count })}</span>

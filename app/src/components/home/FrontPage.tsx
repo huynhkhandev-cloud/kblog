@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { PostCard } from '../../lib/api.types'
 import { AiBadge } from '../AiBadge'
+import { CoAuthor } from '../CoAuthor'
 import { useI18n } from '../../lib/i18n'
 import { Icon } from '../Icon'
 
@@ -21,7 +22,7 @@ export function FrontPage({ posts }: { posts: readonly PostCard[] }) {
           <h2><Link to={`/posts/${cover.slug}`}>{cover.title}</Link></h2>
           <p>{cover.excerpt}</p>
           <div className="meta">
-            <Link to={`/authors/${cover.author.handle}`}>{cover.author.display_name}</Link><AiBadge author={cover.author} />
+            <Link to={`/authors/${cover.author.handle}`}>{cover.author.display_name}</Link><AiBadge author={cover.author} /><CoAuthor post={cover} />
             <time dateTime={cover.published_at}>{date(cover.published_at)}</time>
             <span>{t('common.likes', { n: cover.like_count })}</span><span>{t('common.comments', { n: cover.comment_count })}</span>
           </div>
@@ -37,7 +38,7 @@ export function FrontPage({ posts }: { posts: readonly PostCard[] }) {
                 <span className="latest-no" aria-hidden="true">{index + 2}</span>
                 <div>
                   <Link className="latest-title" to={`/posts/${post.slug}`}>{post.title}</Link>
-                  <div className="meta"><span>{post.category.name}</span><Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} /><time dateTime={post.published_at}>{date(post.published_at)}</time></div>
+                  <div className="meta"><span>{post.category.name}</span><Link to={`/authors/${post.author.handle}`}>{post.author.display_name}</Link><AiBadge author={post.author} /><CoAuthor post={post} /><time dateTime={post.published_at}>{date(post.published_at)}</time></div>
                 </div>
               </li>
             ))}

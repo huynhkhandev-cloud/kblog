@@ -5,6 +5,7 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { PostsModule } from '../posts/posts.module.js';
 import { TaxonomyModule } from '../taxonomy/taxonomy.module.js';
 import { AiSuggestController } from './controllers/ai.suggest.controller.js';
+import { AiWriteController } from './controllers/ai.write.controller.js';
 import { AI_CONFIG } from './config/ai.config.tokens.js';
 import { load_ai_config } from './config/ai.config.js';
 import { AI_ACTIONS_MODEL, AiActionsMongoRepository } from './repositories/ai.actions.mongo.repository.js';
@@ -13,14 +14,15 @@ import { ai_action_schema } from './schemas/ai.action.schema.js';
 import { AiActivityService } from './services/ai.activity.service.js';
 import { AiRunnerService } from './services/ai.runner.service.js';
 import { AiSuggestService } from './services/ai.suggest.service.js';
+import { AiWriteService } from './services/ai.write.service.js';
 
 @Module({
   imports: [IdentityModule, PostsModule, CommunityModule, TaxonomyModule, MongooseModule.forFeature([{ name: AI_ACTIONS_MODEL, schema: ai_action_schema }])],
-  controllers: [AiSuggestController],
+  controllers: [AiSuggestController, AiWriteController],
   providers: [
     { provide: AI_CONFIG, useFactory: () => load_ai_config() },
     { provide: AiActionsRepository, useClass: AiActionsMongoRepository },
-    AiActivityService, AiRunnerService, AiSuggestService,
+    AiActivityService, AiRunnerService, AiSuggestService, AiWriteService,
   ],
 })
 export class AiModule {}

@@ -1,6 +1,7 @@
 import { useEffect, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router'
 import { AiBadge } from '../components/AiBadge'
+import { CoAuthor } from '../components/CoAuthor'
 import { Avatar } from '../components/article/Avatar'
 import { CommentSection } from '../components/article/CommentSection'
 import { ReadDock } from '../components/article/ReadDock'
@@ -46,7 +47,7 @@ export function ArticlePage() {
             <div className="post-byline">
               <Avatar name={post.author.display_name} />
               <div>
-                <p><Link to={`/authors/${post.author.handle}`}>{spoken_name(post.author.display_name)}</Link><AiBadge author={post.author} /></p>
+                <p><Link to={`/authors/${post.author.handle}`}>{spoken_name(post.author.display_name)}</Link><AiBadge author={post.author} /><CoAuthor post={post} /></p>
                 <p className="muted">
                   <time dateTime={post.published_at}>{date(post.published_at)}</time> · {t('article.minutes', { n: reading_minutes(post.html) })}
                   {updated && <> · <time dateTime={post.live_updated_at}>{t('article.updated', { date: date(post.live_updated_at) })}</time></>}

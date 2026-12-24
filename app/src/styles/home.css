@@ -1,0 +1,84 @@
+/* Home: scroll-driven storytelling in the Ktask language. Everything here is CSS scroll timelines, no scroll listeners. */
+.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+
+/* Pinned sections: a tall box with a sticky stage inside. Flat below 860px or without motion. */
+.pin { position: relative; }
+.pin-stage { position: relative; }
+.hero-core { text-align: center; display: grid; justify-items: center; }
+.hero-core h1 { font-size: clamp(2.8rem, 1.2rem + 7vw, 6.4rem); letter-spacing: -0.05em; max-width: 13ch; margin: 0 0 0.25em; }
+.hero-core p { max-width: 48ch; font-size: 1.15rem; }
+.scroll-hint { margin: 28px 0 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+.notes { list-style: none; margin: 0; padding: 0; }
+.note-card { display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 22px; text-decoration: none; width: min(300px, 70vw); }
+.note-text { display: grid; min-width: 0; }
+.note-text small { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.note-text strong { font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Icon tile: two tones of one hue, a bright top rim, a white glyph. */
+.tile { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 1.1rem; text-transform: uppercase; background: linear-gradient(180deg, hsl(calc(var(--hue, 0) * 62 + 12) 82% 56%), hsl(calc(var(--hue, 0) * 62 + 12) 82% 42%)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 14px -6px rgb(0 0 0 / 0.4); }
+
+@media (min-width: 860px) and (prefers-reduced-motion: no-preference) {
+  .hero-pin { height: 280dvh; }
+  .pin-stage.hero-stage, .hero-pin > .pin-stage { position: sticky; top: 0; height: 100dvh; display: grid; place-items: center; }
+  .note { position: absolute; left: 50%; top: 50%; margin: 0; }
+  .note-card { translate: -50% -50%; }
+  .hero-core { position: relative; z-index: 2; }
+
+  @supports (animation-timeline: scroll()) {
+    .note { animation: note-fly linear both; animation-timeline: scroll(root); animation-range: var(--from) var(--to); }
+    .hero-core { animation: core-recede linear both; animation-timeline: scroll(root); animation-range: 60dvh 170dvh; }
+    .scroll-hint { animation: fade-out linear both; animation-timeline: scroll(root); animation-range: 0 30dvh; }
+  }
+}
+@keyframes note-fly { from { opacity: 0; translate: 0 0; rotate: 0deg; scale: 0.5; filter: blur(10px); } 30% { opacity: 1; } to { opacity: 1; translate: var(--x) var(--y); rotate: var(--turn); scale: 1; filter: blur(0); } }
+@keyframes core-recede { to { scale: 0.86; opacity: 0.2; filter: blur(6px); } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* No pinning: the notes sit in a row under the headline. */
+@media (max-width: 859px), (prefers-reduced-motion: reduce) {
+  .hero-core { padding: 56px 0 24px; }
+  .notes { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 20px; scrollbar-width: none; }
+  .note { flex: none; }
+  .note-card { width: min(280px, 78vw); }
+}
+
+/* Manifesto: each word lights up in turn. */
+.manifesto { padding: clamp(56px, 12vh, 140px) 0; }
+.manifesto p { margin: 0 auto; max-width: 22ch; font-size: clamp(2rem, 1rem + 4.2vw, 4.4rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; text-wrap: balance; text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .mword { animation: word-on linear both; animation-timeline: view(); animation-range: entry calc(10% + var(--i) * 2.2%) entry calc(42% + var(--i) * 2.2%); }
+  }
+}
+@keyframes word-on { from { opacity: 0.14; filter: blur(5px); } }
+
+/* Rail: the pinned stage slides its track sideways. */
+.rail-head { display: flex; align-items: baseline; gap: 16px; padding: 0 4px 18px; }
+.rail-head h2 { margin: 0; }
+.rail-track { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.rail-card { position: relative; border-radius: 32px; overflow: hidden; display: grid; }
+.rail-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.rail-body { padding: 22px 26px 28px; display: grid; gap: 10px; align-content: start; }
+.rail-body h3 { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.3rem); letter-spacing: -0.035em; margin: 0; }
+.rail-body h3 a { text-decoration: none; }
+.rail-body p { margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.rail-no { position: absolute; top: 14px; right: 22px; z-index: 1; font-size: 3.4rem; font-weight: 800; letter-spacing: -0.06em; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--accent); opacity: 0.8; }
+
+@media (min-width: 860px) and (prefers-reduced-motion: no-preference) {
+  .rail-pin { height: 360dvh; view-timeline: --rail block; }
+  .rail-stage { position: sticky; top: 0; height: 100dvh; display: grid; align-content: center; overflow: hidden; padding-top: 80px; }
+  .rail-track { display: flex; width: max-content; gap: 24px; padding: 8px 0 24px; }
+  .rail-card { width: min(520px, 72vw); flex: none; }
+  .rail-card:nth-child(even) { translate: 0 28px; }
+  @supports (animation-timeline: view()) {
+    .rail-track { animation: rail-slide linear both; animation-timeline: --rail; animation-range: cover 22% cover 78%; }
+  }
+}
+@keyframes rail-slide { to { translate: calc(-100% + min(1120px, 100vw - 24px)) 0; } }
+@media (max-width: 859px), (prefers-reduced-motion: reduce) {
+  .rail-pin { display: none; }
+}
+
+.browse { padding-top: 48px; }
+.closing { margin-top: 56px; padding: clamp(36px, 7vw, 88px) 24px; border-radius: 40px; text-align: center; display: grid; justify-items: center; }
+.closing h2 { font-size: clamp(2rem, 1rem + 4vw, 4rem); letter-spacing: -0.045em; }
+.closing p { max-width: 40ch; }

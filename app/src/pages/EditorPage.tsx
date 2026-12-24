@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { CoverUploader } from '../components/CoverUploader'
+import { CoverUploader } from '../components/editor/CoverUploader'
+import '../components/editor/editor.css'
+import { Icon } from '../components/Icon'
 import { ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
 import { api, ApiError } from '../lib/api.client'
 import type { Copy, OwnPost, Page, Term } from '../lib/api.types'
+import { useI18n } from '../lib/i18n'
+import type { MessageKey } from '../lib/messages'
 
 const AUTOSAVE_MS = 2000
 const EMPTY: Copy = { title: '', markdown: '', tag_ids: [] }
+const WORDS_PER_MINUTE = 220
+const TOOLS = [
+  { kind: 'heading', face: 'H' }, { kind: 'bold', face: 'B' }, { kind: 'italic', face: 'I' },
+  { kind: 'link', face: <Icon name="link" size={17} /> }, { kind: 'list', face: '•' }, { kind: 'code', face: '</>' },
+] as const
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'failed' | 'conflict'
 
@@ -15,6 +24,7 @@ const wrap = (text: string, start: number, end: number, before: string, after = 
   ({ text: text.slice(0, start) + before + text.slice(start, end) + after + text.slice(end), cursor: end + before.length + after.length })
 
 export function EditorPage() {
+  const { t } = useI18n()
   const { id } = useParams()
   const navigate = useNavigate()
   const existing = id !== undefined && id !== 'new'
@@ -30,13 +40,15 @@ export function EditorPage() {
   const [cover_preview, set_cover_preview] = useState<string>()
   const changed = useRef<Partial<Copy>>({})
   const busy = useRef(false)
+  /** A draft created here is already on screen, so loading it again must not replace what has been typed since. */
+  const created = useRef<string>(undefined)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const area = useRef<HTMLTextAreaElement>(null)
   /** Timers must call the newest save, whose closure holds the post created by an earlier save. */
   const latest_save = useRef<() => Promise<OwnPost | undefined>>(async () => undefined)
 
   useEffect(() => {
-    if (loaded.data) { set_post(loaded.data); set_copy({ ...EMPTY, ...loaded.data.working, tag_ids: loaded.data.working.tag_ids ?? [] }) }
+    if (loaded.data && loaded.data.id !== created.current) { set_post(loaded.data); set_copy({ ...EMPTY, ...loaded.data.working, tag_ids: loaded.data.working.tag_ids ?? [] }) }
   }, [loaded.data])
 
   const edit = (patch: Partial<Copy>) => {
@@ -60,6 +72,7 @@ export function EditorPage() {
       if (!post) {
         if (!copy.title.trim()) { changed.current = patch; set_status('dirty'); return undefined }
         saved = await api.post<OwnPost>('/me/posts', { ...copy, ...patch, title: (patch.title ?? copy.title).trim() })
+        created.current = saved.id
         set_post(saved)
         navigate(`/studio/${saved.id}`, { replace: true })
       } else {
@@ -71,7 +84,7 @@ export function EditorPage() {
       return saved
     } catch (failure) {
       changed.current = { ...patch, ...changed.current }
-      const api_error = failure instanceof ApiError ? failure : new ApiError(0, 'ERROR', 'Could not save.')
+      const api_error = failure instanceof ApiError ? failure : new ApiError(0, 'ERROR', t('editor.save_failed'))
       set_error(api_error)
       set_status(api_error.code === 'version_conflict' ? 'conflict' : 'failed')
       return undefined
@@ -127,54 +140,83 @@ export function EditorPage() {
   if (existing && loaded.loading && !post) return <Skeletons count={1} />
   if (loaded.error) return <ErrorNotice error={loaded.error} retry={loaded.reload} />
 
-  const label = { saved: 'All changes saved', dirty: 'Unsaved changes…', saving: 'Saving…', failed: 'Not saved', conflict: 'Out of date' }[status]
+  const title_missing = !copy.title.trim()
+  const label: MessageKey = !post && title_missing ? 'editor.needs_title' : `editor.${status}`
   const toggle_tag = (tag_id: string) => edit({ tag_ids: copy.tag_ids.includes(tag_id) ? copy.tag_ids.filter((value) => value !== tag_id) : [...copy.tag_ids, tag_id] })
+  const words = copy.markdown.trim() ? copy.markdown.trim().split(/\s+/).length : 0
+  const checks: { label: MessageKey; done: boolean }[] = [
+    { label: 'editor.check_title', done: !title_missing },
+    { label: 'editor.check_body', done: words > 0 },
+    { label: 'editor.check_category', done: !!copy.category_id },
+  ]
 
   return (
-    <div className="stack">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <Link to="/studio">← My posts</Link>
-        <span className="hint" role="status" aria-live="polite">{label}</span>
+    <div className="studio">
+      <div className="studio-bar lg lg-strong">
+        <Link className="studio-back" to="/studio"><Icon name="arrow" size={18} /><span>{t('nav.my_posts')}</span></Link>
+        <span className="studio-state" data-state={!post && title_missing ? 'empty' : status} role="status" aria-live="polite">{t(label)}</span>
+        <div className="studio-modes lg-track" role="group" aria-label={t('editor.mode')}>
+          <button type="button" aria-pressed={preview === undefined} className={preview === undefined ? 'lg-thumb' : ''} onClick={() => set_preview(undefined)}>{t('editor.write')}</button>
+          <button type="button" aria-pressed={preview !== undefined} className={preview !== undefined ? 'lg-thumb' : ''} onClick={() => void show_preview()}>{t('editor.preview')}</button>
+        </div>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => void save()} disabled={status === 'saving' || title_missing}>{t('editor.save')}</button>
+        <button type="button" className="btn btn-primary btn-small" onClick={() => void publish()} disabled={status === 'saving' || status === 'conflict' || title_missing}><Icon name="send" size={16} />{t(post?.status === 'published' ? 'editor.publish_changes' : 'postbox.publish')}</button>
       </div>
+
       {error && status !== 'conflict' && <ErrorNotice error={error} retry={() => void save()} />}
       {status === 'conflict' && (
         <div className="notice error" role="alert">
-          <p>This post changed somewhere else. Load the latest version to continue; your unsaved edits here will be replaced.</p>
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => void reload_latest()}>Load latest</button>
+          <p>{t('editor.conflict_text')}</p>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => void reload_latest()}>{t('editor.load_latest')}</button>
         </div>
       )}
+
       <div className="editor-grid">
-        <div className="stack">
-          <div className="field"><label htmlFor="title">Title</label><input id="title" value={copy.title} maxLength={160} onChange={(event) => edit({ title: event.target.value })} aria-invalid={error?.fields.some((f) => f.path.endsWith('title'))} /></div>
-          <div className="toolbar" role="toolbar" aria-label="Formatting">
-            {(['heading', 'bold', 'italic', 'link', 'list', 'code'] as const).map((kind) => <button key={kind} type="button" className="btn btn-ghost btn-small" onClick={() => toolbar(kind)}>{kind}</button>)}
-          </div>
-          <div className="field"><label htmlFor="markdown">Text (Markdown)</label><textarea id="markdown" ref={area} value={copy.markdown} onChange={(event) => edit({ markdown: event.target.value })} /></div>
-          {preview !== undefined && <section className="panel lg"><h2>Preview</h2><div className="prose" dangerouslySetInnerHTML={{ __html: preview }} /></section>}
-        </div>
-        <aside className="stack">
-          <div className="field">
-            <label htmlFor="category">Category</label>
-            <select id="category" value={copy.category_id ?? ''} onChange={(event) => edit({ category_id: event.target.value || undefined })}>
-              <option value="">Choose…</option>
-              {categories.data?.items.map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}
-            </select>
-          </div>
-          <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="hint">Tags</legend>
-            <div className="row" style={{ gap: 6 }}>
-              {tags.data?.items.map((term) => <button key={term.id} type="button" className={copy.tag_ids.includes(term.id) ? 'btn btn-primary btn-small' : 'btn btn-ghost btn-small'} aria-pressed={copy.tag_ids.includes(term.id)} onClick={() => toggle_tag(term.id)}>#{term.name}</button>)}
-            </div>
-          </fieldset>
+        <section className="paper lg lg-strong" aria-label={t('editor.story')}>
           <CoverUploader cover_id={copy.cover_id} cover_alt={copy.cover_alt ?? ''} preview_url={cover_preview}
             on_change={(cover_id, url) => { set_cover_preview(url); edit(cover_id ? { cover_id } : { cover_id: undefined, cover_alt: undefined }) }}
             on_alt={(cover_alt) => edit({ cover_alt })} />
-          <div className="row">
-            <button type="button" className="btn btn-ghost" onClick={() => void save()} disabled={status === 'saving'}>Save</button>
-            <button type="button" className="btn btn-ghost" onClick={() => void show_preview()} disabled={status === 'saving'}>Preview</button>
-            <button type="button" className="btn btn-primary" onClick={() => void publish()} disabled={status === 'saving' || status === 'conflict' || !copy.title.trim()}>{post?.status === 'published' ? 'Publish changes' : 'Publish'}</button>
+          <textarea className="paper-title" rows={1} aria-label={t('editor.title')} placeholder={t('editor.title')} value={copy.title} maxLength={160}
+            onChange={(event) => edit({ title: event.target.value.replace(/\n/g, ' ') })} aria-invalid={error?.fields.some((f) => f.path.endsWith('title'))} />
+          {preview === undefined ? (
+            <>
+              <div className="paper-tools" role="toolbar" aria-label={t('editor.formatting')}>
+                {TOOLS.map(({ kind, face }) => <button key={kind} type="button" data-kind={kind} aria-label={t(`editor.tool_${kind}`)} title={t(`editor.tool_${kind}`)} onClick={() => toolbar(kind)}>{face}</button>)}
+              </div>
+              <textarea className="paper-body" ref={area} aria-label={t('editor.body')} placeholder={t('postbox.body')} value={copy.markdown} onChange={(event) => edit({ markdown: event.target.value })} />
+            </>
+          ) : (
+            <div className="prose paper-preview" dangerouslySetInnerHTML={{ __html: preview }} />
+          )}
+          <footer className="paper-foot">
+            <span>{t('editor.words', { n: words })}</span>
+            {words > 0 && <span>{t('editor.minutes', { n: Math.max(1, Math.round(words / WORDS_PER_MINUTE)) })}</span>}
+            <span>Markdown</span>
+          </footer>
+        </section>
+
+        <aside className="studio-side">
+          <fieldset className="side-card lg">
+            <legend>{t('search.category')}</legend>
+            <div className="chips">
+              {categories.data?.items.map((term) => <button key={term.id} type="button" className="chip" aria-pressed={copy.category_id === term.id} onClick={() => edit({ category_id: copy.category_id === term.id ? undefined : term.id })}>{term.name}</button>)}
+            </div>
+          </fieldset>
+          {!!tags.data?.items.length && (
+            <fieldset className="side-card lg">
+              <legend>{t('editor.tags')}</legend>
+              <div className="chips">
+                {tags.data.items.map((term) => <button key={term.id} type="button" className="chip" aria-pressed={copy.tag_ids.includes(term.id)} onClick={() => toggle_tag(term.id)}>#{term.name}</button>)}
+              </div>
+            </fieldset>
+          )}
+          <div className="side-card lg">
+            <h2>{t('editor.ready')}</h2>
+            <ul className="checks">
+              {checks.map((check) => <li key={check.label} data-done={check.done || undefined}><span aria-hidden="true">{check.done && <Icon name="check" size={14} />}</span>{t(check.label)}</li>)}
+            </ul>
+            {post?.status === 'published' && post.slug && <Link to={`/posts/${post.slug}`}>{t('editor.view_live')}</Link>}
           </div>
-          {post?.status === 'published' && post.slug && <Link to={`/posts/${post.slug}`}>View the live article</Link>}
         </aside>
       </div>
     </div>

@@ -24,6 +24,7 @@ const SHAPES = {
   check: <path d="M20 6 9 17l-5-5" />,
   cross: <path d="M18 6 6 18M6 6l12 12" />,
   key: <><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6" /><path d="m15.5 7.5 3 3L22 7l-3-3" /></>,
+  chevron: <path d="m6 9 6 6 6-6" />,
 } as const
 
 export type IconName = keyof typeof SHAPES

@@ -88,7 +88,6 @@ a { color: inherit; }
 .switcher-cell:hover:not([aria-checked='true']) { color: var(--accent-strong); }
 .switcher-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .switcher-thumb { transition: none; } }
-.tool-name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell-main { width: min(1120px, calc(100% - 24px)); margin: 28px auto 64px; flex: 1; }
 .shell-footer { text-align: center; padding: 24px; font-size: 0.85rem; }
 
@@ -196,7 +195,7 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(4px);
 @media (max-width: 640px) {
   .menubar { flex-wrap: wrap; justify-content: center; }
   .island-nav { order: 3; max-width: 100%; }
-  .brand-name, .tool-name { display: none; }
+  .brand-name { display: none; }
 }
 
 /* A short page still fills the screen, so the footer never jumps up when the tab changes. */
@@ -207,10 +206,19 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(4px);
 html { overflow-x: clip; }
 html, body { overscroll-behavior: none; touch-action: pan-x pan-y; }
 
-/* Signed in there are five tabs and a name: below these widths, labels fold into their icons (still read aloud). */
-@media (max-width: 1180px) {
-  .menubar .tool-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The account menu under the name: a popover, so it sits in the top layer. */
+.account-trigger { padding: 0 8px 0 4px; }
+.account-avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cta, #d63a00); color: #fff; font-weight: 800; }
+.account-menu { position: fixed; inset: 76px max(12px, calc((100vw - 1120px) / 2)) auto auto; margin: 0; width: min(260px, calc(100vw - 24px)); padding: 8px; border-radius: 24px; border: 0.5px solid var(--line); color: var(--text); }
+/* Popover content has the page behind it, so it needs a denser fill than the bar to stay readable. */
+.account-menu.lg { background: color-mix(in srgb, var(--surface) 88%, transparent); }
+.account-menu:popover-open { display: grid; gap: 4px; }
+.account-head { display: grid; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.account-head small { color: var(--text-muted); }
+.account-menu nav { display: grid; gap: 2px; }
+.account-menu nav a, .account-menu nav button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-weight: 600; font-size: 0.92rem; text-align: left; text-decoration: none; cursor: pointer; }
+.account-menu nav a:hover, .account-menu nav button:hover { background: var(--accent-soft); color: var(--accent-strong); }
+@media (prefers-reduced-motion: no-preference) {
+  .account-menu:popover-open { animation: menu-in 260ms cubic-bezier(0.16, 1, 0.3, 1); }
 }
-@media (max-width: 1080px) {
-  .nav:has(a:nth-of-type(4)) a:not([aria-current='page']) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } }

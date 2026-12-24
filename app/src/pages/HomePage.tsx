@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { FrontPage } from '../components/home/FrontPage'
 import { Lens, type LensItem } from '../components/home/Lens'
-import { MemberDesk } from '../components/home/MemberDesk'
+import { Greeting } from '../components/home/Greeting'
 import { PostIndex } from '../components/home/PostIndex'
 import { Empty, ErrorNotice, Skeletons } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
@@ -56,7 +56,7 @@ export function HomePage() {
     <div className="home">
       {profile ? (
         <>
-          <MemberDesk profile={profile} following={following.items} />
+          <Greeting name={profile.display_name} />
           <div className="home-bar">
             <Lens label={t('home.filter')} items={lens_items} value={filter} on_change={(id) => smooth(() => set_filter(id))} />
           </div>

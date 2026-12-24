@@ -1,10 +1,11 @@
-import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useLayoutEffect } from 'react'
-import { can_write, useSession } from '../hooks/useSession'
+import { useSession } from '../hooks/useSession'
 import { useSlider } from '../hooks/useSlider'
 import { useTheme } from '../hooks/useTheme'
 import { LANGUAGES, useI18n } from '../lib/i18n'
 import { smooth } from '../lib/transition'
+import { AccountMenu } from './AccountMenu'
 import { Icon } from './Icon'
 import { Switcher } from './Switcher'
 import { Wallpaper } from './Wallpaper'
@@ -15,7 +16,6 @@ export function AppShell() {
   const { profile, sign_out } = useSession()
   const { theme, set_theme } = useTheme()
   const { t, language, set_language } = useI18n()
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   const nav = useSlider<HTMLElement>('a[aria-current="page"]', [pathname, language, profile])
   // Keyed by section, not by full path: saving a new post moves studio/new to studio/:id and must not remount the editor.
@@ -49,9 +49,6 @@ export function AppShell() {
           <span className="nav-thumb" aria-hidden="true" />
           <NavLink to="/" end><Icon name="clock" /><span>{t('nav.latest')}</span></NavLink>
           <NavLink to="/search"><Icon name="search" /><span>{t('nav.search')}</span></NavLink>
-          {profile && <NavLink to="/following"><Icon name="heart" /><span>{t('nav.following')}</span></NavLink>}
-          {profile && <NavLink to="/saved"><Icon name="bookmark" /><span>{t('nav.saved')}</span></NavLink>}
-          {can_write(profile) && <NavLink to="/studio"><Icon name="pen" /><span>{t('nav.my_posts')}</span></NavLink>}
         </nav>
 
         </div>
@@ -62,10 +59,7 @@ export function AppShell() {
             { value: 'dark', label: t('theme.to_dark'), content: <Icon name="moon" size={17} /> },
           ]} />
           {profile ? (
-            <>
-              <Link className="tool" to="/account" title={t('action.account')}><Icon name="user" /><span className="tool-name">{profile.display_name}</span></Link>
-              <button type="button" className="tool tool-round" onClick={() => void sign_out().then(() => navigate('/'))} aria-label={t('action.sign_out')} title={t('action.sign_out')}><Icon name="logout" /></button>
-            </>
+            <AccountMenu profile={profile} sign_out={sign_out} />
           ) : (
             <Link className="btn btn-primary btn-small" to="/login"><Icon name="login" size={16} /><span>{t('action.sign_in')}</span></Link>
           )}

@@ -3,7 +3,7 @@ export type PostStatus = (typeof POST_STATUSES)[number];
 
 export const MAX_TAGS = 5;
 export const MAX_MARKDOWN_LENGTH = 100_000;
-export const RENDERER_VERSION = 1;
+export const RENDERER_VERSION = 2;
 
 /** The author's working version. Only the author sees it. */
 export interface Copy {

@@ -5,6 +5,7 @@ import { rethrow_duplicate } from '../../identity/stores/mongo/mongo.duplicate.u
 import type { CopyChange, Post, PostStatus } from '../domain/post.domain.js';
 import { POSTS_COLLECTION } from '../schemas/post.schema.js';
 import { PostsRepository, type FeedFilter, type OwnPostFilter, type PublicPostFilter, type ReleaseInput, type StaffPostFilter } from './posts.repository.js';
+import { search_patterns } from './search.pattern.util.js';
 
 export const POSTS_MODEL = POSTS_COLLECTION;
 
@@ -38,7 +39,8 @@ export class PostsMongoRepository extends PostsRepository {
   async find_public(filter: PublicPostFilter): Promise<readonly Post[]> {
     const query: Record<string, unknown> = {
       status: 'published', live: { $exists: true },
-      ...(filter.q && { $text: { $search: filter.q } }),
+      // Every typed word must appear somewhere in the title or the body, as a whole word or a part of one.
+      ...(filter.q && { $and: search_patterns(filter.q).map((pattern) => ({ $or: [{ 'live.title': pattern }, { 'live.plain_text': pattern }] })) }),
       ...(filter.author_id && { author_id: filter.author_id }),
       ...(filter.category_id && { 'live.category_id': filter.category_id }),
       ...(filter.tag_id && { 'live.tag_ids': filter.tag_id }),

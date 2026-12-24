@@ -1,3 +1,5 @@
+import { AuditService } from '../../audit/services/audit.service.js';
+import { SettingsService } from '../../settings/services/settings.service.js';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ActivityService } from '../../insights/services/activity.service.js';
 import { ModerationService } from '../../moderation/services/moderation.service.js';
@@ -6,8 +8,8 @@ import type { Post } from '../../posts/domain/post.domain.js';
 import { AiClient, type ChatMessage } from '../client/ai.client.js';
 import { AI_CONFIG } from '../config/ai.config.tokens.js';
 import type { AiConfig } from '../config/ai.config.js';
-import { account_safety_prompt, activity_safety_prompt, comment_safety_prompt, post_safety_prompt, report_safety_prompt } from './ai.persona.js';
-import { parse_account_judgements, type AccountJudgement, parse_judgements, parse_review, type Judgement, type Verdict } from './ai.safety.util.js';
+import { audit_review_prompt, settings_review_prompt, account_safety_prompt, activity_safety_prompt, comment_safety_prompt, post_safety_prompt, report_safety_prompt } from './ai.persona.js';
+import { parse_audit_reading, parse_settings_reading, type Reading, type SettingsSuggestion, parse_account_judgements, type AccountJudgement, parse_judgements, parse_review, type Judgement, type Verdict } from './ai.safety.util.js';
 import { clean_text } from './ai.text.util.js';
 
 const POSTS_REVIEWED = 20;
@@ -16,6 +18,7 @@ const EXCERPT_CHARS = 1_200;
 const SINGLE_CHARS = 8_000;
 const COMMENTS_REVIEWED = 20;
 const REPORTS_REVIEWED = 10;
+const AUDIT_REVIEWED = 50;
 const ACCOUNTS_REVIEWED = 10;
 const ACTIVITY_SAMPLE = 50;
 const SAMPLES = 5;
@@ -89,6 +92,9 @@ export interface AccountReview {
 }
 export interface AccountSafety { readonly name: string; readonly judged: boolean; readonly accounts: readonly AccountReview[] }
 
+export interface AuditSafety { readonly name: string; readonly level: Reading['level'] | null; readonly summary: string | null; readonly notes: readonly string[]; readonly actors: Readonly<Record<string, string>> }
+export interface SettingsSafety { readonly name: string; readonly level: Reading['level'] | null; readonly summary: string | null; readonly suggestion: SettingsSuggestion }
+
 const level_of = (items: readonly { level: 'high' | 'watch' }[]): Level => (items.some((item) => item.level === 'high') ? 'risk' : items.length > 0 ? 'watch' : 'safe');
 
 /** Safety advice for staff. Reader reports and counts decide the warnings on their own; the model only adds to them. */
@@ -99,7 +105,7 @@ export class AiSafetyService {
   private readonly cache = new Map<string, { at: number; answer: string }>();
   private calls: number[] = [];
 
-  constructor(@Inject(AI_CONFIG) private readonly config: AiConfig, private readonly moderation: ModerationService, private readonly activity: ActivityService, private readonly users: UsersService) {
+  constructor(@Inject(AI_CONFIG) private readonly config: AiConfig, private readonly moderation: ModerationService, private readonly activity: ActivityService, private readonly users: UsersService, private readonly audit: AuditService, private readonly settings: SettingsService) {
     this.client = new AiClient(config);
   }
 
@@ -239,6 +245,38 @@ export class AiSafetyService {
         return { id: user!._id, name: user!.display_name, handle: user!.handle, level: judgement.level, suggest: judgement.suggest, reason: judgement.reason, ...counts };
       }),
     };
+  }
+
+  /** Reads the latest staff actions for an admin, and names who did them. */
+  async audit_log(language: string): Promise<AuditSafety> {
+    const rows = (await this.audit.list({ limit: AUDIT_REVIEWED })).slice(0, AUDIT_REVIEWED);
+    const ids = [...new Set(rows.map((row) => row.actor_id))];
+    const people = await Promise.all(ids.map((id) => this.users.find_by_id(id)));
+    const actors = Object.fromEntries(ids.flatMap((id, index) => (people[index] ? [[id, people[index]!.display_name]] : [])));
+    // The model gets roles, not names: enough to spot one person doing a lot.
+    const alias = (id: string) => (people[ids.indexOf(id)]?.is_ai ? 'the AI' : `staff ${ids.indexOf(id) + 1}`);
+    const lines = rows.map((row) => `${row.created_at.toISOString().slice(0, 16)} ${alias(row.actor_id)} ${row.action} ${row.target_type}: ${row.reason.slice(0, 120)}`);
+    const reading = await this.ask(`audit:${language}:${rows[0]?._id ?? ''}`, audit_review_prompt(lines, language), parse_audit_reading);
+    return { name: this.config.bot_name, level: reading?.level ?? null, summary: reading?.summary || null, notes: reading?.notes ?? [], actors };
+  }
+
+  /** Sets the settings beside the last week and suggests changes; an admin still saves them. */
+  async settings_check(language: string): Promise<SettingsSafety> {
+    const today = new Date(new Date().toISOString().slice(0, 10));
+    const [current, days, reports, pending, hidden] = await Promise.all([
+      this.settings.get(),
+      this.activity.daily(new Date(today.getTime() - 6 * 86_400_000), today),
+      this.moderation.list_reports({ status: 'open', limit: QUEUE_CAP }),
+      this.moderation.list_comments({ status: 'pending', limit: QUEUE_CAP }),
+      this.moderation.list_comments({ status: 'hidden', limit: QUEUE_CAP }),
+    ]);
+    const { site_name, description, registration_open, comments_open, version } = current;
+    const total = (field: 'signups' | 'comments' | 'first_publications' | 'reports') => days.reduce((sum, day) => sum + day[field], 0);
+    const facts = `${total('signups')} sign-ups, ${total('first_publications')} first posts, ${total('comments')} comments, ${total('reports')} reports; ${reports.length} reports open, ${pending.length} comments waiting, ${hidden.length} comments hidden`;
+    const reading = await this.ask(`settings:${language}:${version}:${facts}`, settings_review_prompt(JSON.stringify({ site_name, description, registration_open, comments_open }), facts, language), parse_settings_reading);
+    // Only what would actually change is suggested.
+    const suggestion = Object.fromEntries(Object.entries(reading?.suggestion ?? {}).filter(([key, value]) => current[key as keyof SettingsSuggestion] !== value)) as SettingsSuggestion;
+    return { name: this.config.bot_name, level: reading?.level ?? null, summary: reading?.summary || null, suggestion };
   }
 
   private async reported(type: 'post' | 'comment', id: string): Promise<ReportedItem | null> {

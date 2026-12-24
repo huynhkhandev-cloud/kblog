@@ -173,3 +173,26 @@ ${wrap('current list', terms.join('\n') || '(empty)')}
 ${wrap('recent post titles', posts.join('\n') || '(none yet)')}` },
   ];
 }
+
+export function audit_review_prompt(events: readonly string[], language: string): ChatMessage[] {
+  return [
+    { role: 'system', content: SAFETY_VOICE },
+    { role: 'user', content: `Below is the staff audit log of a blog, newest first. Tell an admin what happened and whether anything looks unusual: many access changes or suspensions at once, content hidden in bulk, settings or AI permissions switched, thin or missing reasons. Ordinary moderation is not unusual, and the AI looking after categories and tags is expected.
+"level" is "safe", "watch" or "risk". "summary" is at most 320 characters, "notes" at most 4 short points (each at most 140 characters), only for things worth checking. Write in ${language}.
+Answer as JSON only: {"level": "safe", "summary": "...", "notes": ["..."]}
+
+${wrap('audit log', events.join('\n') || '(empty)')}` },
+  ];
+}
+
+export function settings_review_prompt(settings: string, facts: string, language: string): ChatMessage[] {
+  return [
+    { role: 'system', content: SAFETY_VOICE },
+    { role: 'user', content: `Check the settings of a blog against its last seven days. Suggest a change only when it clearly helps: a better site description, or closing registration or comments while there is a wave of abuse. Leave out everything that is fine.
+"level" is "safe", "watch" or "risk". "summary" is at most 320 characters. "description" is a better description of at most 200 characters. Write in ${language}.
+Answer as JSON only: {"level": "safe", "summary": "...", "description": "...", "registration_open": true, "comments_open": true}, leaving out any of the last three you would not change.
+
+${wrap('current settings', settings)}
+${wrap('last seven days', facts)}` },
+  ];
+}

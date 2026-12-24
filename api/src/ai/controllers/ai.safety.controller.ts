@@ -7,7 +7,7 @@ import { RequestId } from '../../platform/request/request.id.middleware.js';
 import { RolePolicy } from '../../identity/policies/role.policy.js';
 import type { Delegation } from '../repositories/ai.delegation.repository.js';
 import { AiDelegateService } from '../services/ai.delegate.service.js';
-import { AiSafetyService, type ActivitySafety, type CommentSafety, type PostSafety, type ReportSafety, type AccountSafety } from '../services/ai.safety.service.js';
+import { AiSafetyService, type ActivitySafety, type CommentSafety, type PostSafety, type ReportSafety, type AccountSafety, type AuditSafety, type SettingsSafety } from '../services/ai.safety.service.js';
 
 const MAX_DAYS = 91;
 const language_schema = z.enum(['en', 'vi']).default('vi').transform((lang) => (lang === 'en' ? 'English' : 'Vietnamese'));
@@ -48,6 +48,18 @@ export class AiSafetyController {
   @Can(RolePolicy, 'staff')
   accounts(@Query({ schema: posts_query }) query: z.infer<typeof posts_query>): Promise<AccountSafety> {
     return this.safety.accounts(query.lang);
+  }
+
+  @Get('audit')
+  @Can(RolePolicy, 'admin')
+  audit_log(@Query({ schema: posts_query }) query: z.infer<typeof posts_query>): Promise<AuditSafety> {
+    return this.safety.audit_log(query.lang);
+  }
+
+  @Get('settings')
+  @Can(RolePolicy, 'staff')
+  settings_check(@Query({ schema: posts_query }) query: z.infer<typeof posts_query>): Promise<SettingsSafety> {
+    return this.safety.settings_check(query.lang);
   }
 
   /** Letting the AI act on its own is an admin's decision. */

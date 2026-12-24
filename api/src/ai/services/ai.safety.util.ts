@@ -90,3 +90,32 @@ export function parse_term_plan(raw: string, offered: number): TermPlan {
     create: rows(data['create']).filter((row) => text(row?.['name'], 40)).slice(0, CHANGES_PER_KIND).map((row) => ({ name: text(row['name'], 40), reason: text(row['reason'], 140) })),
   };
 }
+
+export interface Reading { readonly level: 'safe' | 'watch' | 'risk'; readonly summary: string }
+
+function object_of(raw: string): Record<string, unknown> {
+  return JSON.parse(/\{[\s\S]*\}/.exec(raw)?.[0] ?? '') as Record<string, unknown>;
+}
+const level_from = (value: unknown): Reading['level'] => (value === 'safe' || value === 'risk' ? value : 'watch');
+const line = (value: unknown, max: number) => (typeof value === 'string' ? clean_text(value, max).trim() : '');
+
+export function parse_audit_reading(raw: string): Reading & { notes: string[] } {
+  const data = object_of(raw);
+  const notes = Array.isArray(data['notes']) ? data['notes'].map((note) => line(note, 160)).filter(Boolean).slice(0, 4) : [];
+  return { level: level_from(data['level']), summary: line(data['summary'], 360), notes };
+}
+
+export interface SettingsSuggestion { readonly description?: string; readonly registration_open?: boolean; readonly comments_open?: boolean }
+
+export function parse_settings_reading(raw: string): Reading & { suggestion: SettingsSuggestion } {
+  const data = object_of(raw);
+  const description = line(data['description'], 240);
+  return {
+    level: level_from(data['level']), summary: line(data['summary'], 360),
+    suggestion: {
+      ...(description && { description }),
+      ...(typeof data['registration_open'] === 'boolean' && { registration_open: data['registration_open'] }),
+      ...(typeof data['comments_open'] === 'boolean' && { comments_open: data['comments_open'] }),
+    },
+  };
+}

@@ -36,6 +36,7 @@
 /* No pinning: the notes sit in a row under the headline. */
 @media (max-width: 859px), (prefers-reduced-motion: reduce) {
   .hero-core { padding: 56px 0 24px; }
+  .scroll-hint { display: none; }
   .notes { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 20px; scrollbar-width: none; }
   .note { flex: none; }
   .note-card { width: min(280px, 78vw); }

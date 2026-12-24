@@ -124,3 +124,15 @@ export function activity_safety_prompt(facts: object, language: string): ChatMes
 ${JSON.stringify(facts)}` },
   ];
 }
+
+export function comment_safety_prompt(items: readonly { post: string; comment: string }[], language: string): ChatMessage[] {
+  return [
+    { role: 'system', content: SAFETY_VOICE },
+    { role: 'user', content: `Judge each comment below, with the post it answers, for spam, scams or phishing, abuse or hate, exposed personal data, and dangerous or adult content. Disagreement, criticism, jokes and short praise are not violations. When unsure, it is not a violation.
+List only the comments that break these rules. Use "high" for clear or serious harm, otherwise "watch". Set "post_violates" to true only when the post itself breaks the rules.
+Write "summary" (at most 2 short sentences, 220 characters) and each "reason" (at most 140 characters) in ${language}.
+Answer as JSON only: {"summary": "...", "findings": [{"n": 1, "level": "high" or "watch", "category": "spam" | "scam" | "abuse" | "personal_data" | "unsafe", "post_violates": false, "reason": "..."}]}
+
+${items.map((item, index) => wrap(`comment ${index + 1}`, `Post: ${item.post}\nComment: ${item.comment}`)).join('\n')}` },
+  ];
+}

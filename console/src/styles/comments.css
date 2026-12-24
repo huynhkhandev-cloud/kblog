@@ -1,0 +1,25 @@
+/* Comments as cards: what was said, what Kati thinks of it, and what staff can do. */
+.talk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: start; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.talk > li { display: grid; gap: 12px; min-width: 0; padding: 16px; border-radius: 26px; }
+.talk > li[data-level] { grid-column: 1 / -1; }
+.talk > li[data-level='high'] { box-shadow: inset 0 0 0 2px var(--accent), 0 24px 50px -28px #d63a00; }
+.talk header { display: flex; align-items: center; gap: 10px; }
+.talk header > i { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 32%; background: linear-gradient(#ff7a2e, #d63a00); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 14px -6px rgb(30 41 82 / 0.5); color: #fff; font-style: normal; font-weight: 800; }
+.talk header > span { display: grid; flex: 1; min-width: 0; font-weight: 800; line-height: 1.35; }
+.talk header small { color: var(--text-muted); font-size: 0.73rem; font-weight: 600; }
+.talk header a { display: inline-flex; align-items: center; min-height: 36px; font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
+.talk blockquote { margin: 0; padding: 12px 16px; border-radius: 6px 20px 20px 20px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+.verdict { display: grid; gap: 10px; padding: 12px 14px; border-radius: 20px; background: var(--accent-soft); }
+.verdict p { display: grid; gap: 2px; margin: 0; font-size: 0.88rem; }
+.verdict b { color: var(--accent-strong); font-weight: 800; }
+.verdict small { color: var(--text-muted); font-weight: 700; }
+.verdict > div, .talk footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.talk footer:empty { display: none; }
+.clean { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-muted); font-size: 0.8rem; font-weight: 700; }
+.do { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 800; text-decoration: none; cursor: pointer; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.do:hover { transform: translateY(-2px); }
+.do-main { background: var(--cta); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 22px -10px #d63a00; color: #fff; }
+.do-note { cursor: default; font-weight: 700; }
+.do-note:hover { transform: none; }
+@media (prefers-reduced-motion: no-preference) { .talk > li { animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--n) * 40ms); } }
+@media (prefers-reduced-motion: reduce) { .do { transition: none; } }

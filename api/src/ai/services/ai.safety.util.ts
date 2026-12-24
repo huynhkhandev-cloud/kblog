@@ -7,6 +7,8 @@ export interface Verdict {
   readonly level: 'high' | 'watch';
   readonly category: (typeof CATEGORIES)[number];
   readonly reason: string;
+  /** Only asked about comments: whether the post being answered breaks the rules too. */
+  readonly post_violates: boolean;
 }
 
 /** Model output is untrusted: a finding must point by number at a post that was offered, with a known level and category. */
@@ -17,7 +19,7 @@ export function parse_review(raw: string, offered: number): { summary: string; v
     const n = item?.['n'];
     const category = CATEGORIES.find((known) => known === item?.['category']);
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > offered || !category) continue;
-    verdicts.set(n, { n, category, level: item['level'] === 'high' ? 'high' : 'watch', reason: typeof item['reason'] === 'string' ? clean_text(item['reason'], 160) : '' });
+    verdicts.set(n, { n, category, level: item['level'] === 'high' ? 'high' : 'watch', reason: typeof item['reason'] === 'string' ? clean_text(item['reason'], 160) : '', post_violates: item['post_violates'] === true });
   }
   return { summary: typeof data.summary === 'string' ? clean_text(data.summary, 260) : '', verdicts: [...verdicts.values()] };
 }

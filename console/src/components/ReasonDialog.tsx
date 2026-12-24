@@ -8,12 +8,14 @@ interface ReasonDialogProps {
   summary: ReactNode
   confirm_label: string
   danger?: boolean
+  /** Filled in when the dialog opens; the staff member can edit it before confirming. */
+  suggested_reason?: string
   on_confirm: (reason: string) => Promise<void>
   on_cancel: () => void
 }
 
 /** Every staff change is confirmed with a written reason; the reason lands in the audit log. */
-export function ReasonDialog({ open, title, summary, confirm_label, danger, on_confirm, on_cancel }: ReasonDialogProps) {
+export function ReasonDialog({ open, title, summary, confirm_label, danger, suggested_reason = '', on_confirm, on_cancel }: ReasonDialogProps) {
   const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
   const [reason, set_reason] = useState('')
@@ -23,8 +25,9 @@ export function ReasonDialog({ open, title, summary, confirm_label, danger, on_c
   useEffect(() => {
     const node = ref.current
     if (!node) return
-    if (open && !node.open) { set_reason(''); set_error(undefined); node.showModal() }
+    if (open && !node.open) { set_reason(suggested_reason); set_error(undefined); node.showModal() }
     if (!open && node.open) node.close()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const submit = async () => {

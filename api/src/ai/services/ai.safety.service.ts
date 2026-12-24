@@ -1,11 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ActivityService } from '../../insights/services/activity.service.js';
 import { ModerationService } from '../../moderation/services/moderation.service.js';
+import { UsersService } from '../../identity/users/services/users.service.js';
 import type { Post } from '../../posts/domain/post.domain.js';
 import { AiClient, type ChatMessage } from '../client/ai.client.js';
 import { AI_CONFIG } from '../config/ai.config.tokens.js';
 import type { AiConfig } from '../config/ai.config.js';
-import { activity_safety_prompt, post_safety_prompt } from './ai.persona.js';
+import { activity_safety_prompt, comment_safety_prompt, post_safety_prompt } from './ai.persona.js';
 import { parse_review, type Verdict } from './ai.safety.util.js';
 import { clean_text } from './ai.text.util.js';
 
@@ -13,6 +14,9 @@ const POSTS_REVIEWED = 20;
 const EXCERPT_CHARS = 1_200;
 /** One post on its own is read almost whole. */
 const SINGLE_CHARS = 8_000;
+const COMMENTS_REVIEWED = 20;
+/** Comments already hidden from this person before suspension is worth suggesting for a minor breach. */
+const REPEAT_AFTER = 2;
 const QUEUE_CAP = 50;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CALLS_PER_MINUTE = 10;
@@ -37,6 +41,22 @@ export interface Signal { readonly key: 'open_reports' | 'pending_comments' | 's
 export interface PostSafety { readonly name: string; readonly level: Level; readonly summary: string | null; readonly reviewed: number; readonly findings: readonly PostFinding[] }
 export interface ActivitySafety { readonly name: string; readonly level: Level; readonly summary: string | null; readonly signals: readonly Signal[] }
 
+export type Action = 'hide_comment' | 'suspend_commenter' | 'hide_post' | 'suspend_post_author';
+
+export interface Person { readonly id: string; readonly name: string }
+export interface CommentFinding {
+  readonly id: string;
+  readonly level: 'high' | 'watch';
+  readonly category: Verdict['category'];
+  readonly reason: string;
+  /** Suggestions only, worked out here from the verdict; staff carry them out. */
+  readonly actions: readonly Action[];
+  readonly hidden_before: number;
+  readonly commenter: Person;
+  readonly post: { readonly id: string; readonly title: string; readonly author: Person } | null;
+}
+export interface CommentSafety { readonly name: string; readonly level: Level; readonly summary: string | null; readonly reviewed: readonly string[]; readonly findings: readonly CommentFinding[] }
+
 const level_of = (items: readonly { level: 'high' | 'watch' }[]): Level => (items.some((item) => item.level === 'high') ? 'risk' : items.length > 0 ? 'watch' : 'safe');
 
 /** Safety advice for staff. Reader reports and counts decide the warnings on their own; the model only adds to them. */
@@ -47,7 +67,7 @@ export class AiSafetyService {
   private readonly cache = new Map<string, { at: number; answer: string }>();
   private calls: number[] = [];
 
-  constructor(@Inject(AI_CONFIG) private readonly config: AiConfig, private readonly moderation: ModerationService, private readonly activity: ActivityService) {
+  constructor(@Inject(AI_CONFIG) private readonly config: AiConfig, private readonly moderation: ModerationService, private readonly activity: ActivityService, private readonly users: UsersService) {
     this.client = new AiClient(config);
   }
 
@@ -80,6 +100,41 @@ export class AiSafetyService {
     });
     findings.sort((a, b) => Number(b.level === 'high') - Number(a.level === 'high'));
     return { name: this.config.bot_name, level: level_of(findings), summary: review?.summary || null, reviewed: review ? offered.length : 0, findings };
+  }
+
+  async comments(status: 'pending' | 'visible' | 'hidden', language: string): Promise<CommentSafety> {
+    const [rows, hidden] = await Promise.all([
+      this.moderation.list_comments({ status, limit: COMMENTS_REVIEWED }),
+      this.moderation.list_comments({ status: 'hidden', limit: QUEUE_CAP }),
+    ]);
+    const comments = rows.slice(0, COMMENTS_REVIEWED).filter((row) => row.body);
+    const posts = new Map<string, Post | null>();
+    await Promise.all([...new Set(comments.map((row) => row.post_id))].map(async (id) => posts.set(id, await this.moderation.get_post(id).catch(() => null))));
+    const offered = comments.map((row) => ({ post: posts.get(row.post_id)?.live ? `${posts.get(row.post_id)!.live!.title}. ${posts.get(row.post_id)!.live!.excerpt}` : '(no longer public)', comment: row.body! }));
+    const review = offered.length > 0
+      ? await this.ask(`comments:${language}:${comments.map((row) => `${row._id}.${row.version}`).join(',')}`, comment_safety_prompt(offered, language), (raw) => parse_review(raw, offered.length))
+      : null;
+
+    const person = async (id: string): Promise<Person> => ({ id, name: (await this.users.find_by_id(id))?.display_name ?? 'Unknown' });
+    const findings = await Promise.all((review?.verdicts ?? []).map(async (verdict): Promise<CommentFinding> => {
+      const comment = comments[verdict.n - 1]!;
+      const post = posts.get(comment.post_id);
+      const hidden_before = hidden.filter((row) => row.author_id === comment.author_id && row._id !== comment._id).length;
+      const serious = verdict.level === 'high' && ['spam', 'scam', 'abuse'].includes(verdict.category);
+      const actions: Action[] = [];
+      if (comment.status !== 'hidden') actions.push('hide_comment');
+      if (serious || hidden_before >= REPEAT_AFTER) actions.push('suspend_commenter');
+      if (verdict.post_violates && post?.live) {
+        if (post.status === 'published') actions.push('hide_post');
+        if (verdict.level === 'high') actions.push('suspend_post_author');
+      }
+      return {
+        id: comment._id, level: verdict.level, category: verdict.category, reason: verdict.reason, actions, hidden_before,
+        commenter: await person(comment.author_id),
+        post: post?.live ? { id: post._id, title: post.live.title, author: await person(post.author_id) } : null,
+      };
+    }));
+    return { name: this.config.bot_name, level: level_of(findings), summary: review?.summary || null, reviewed: review ? comments.map((row) => row._id) : [], findings };
   }
 
   async period(from: Date, to: Date, language: string): Promise<ActivitySafety> {
@@ -120,7 +175,7 @@ export class AiSafetyService {
       this.calls = this.calls.filter((at) => now - at < 60_000);
       if (this.calls.length >= CALLS_PER_MINUTE) return null;
       this.calls.push(now);
-      const answer = await this.client.chat(prompt, { temperature: 0.2, max_tokens: 1_500 });
+      const answer = await this.client.chat(prompt, { temperature: 0.2, max_tokens: 2_500 });
       const result = read(answer);
       this.cache.set(key, { at: now, answer });
       if (this.cache.size > 50) this.cache.delete(this.cache.keys().next().value as string);

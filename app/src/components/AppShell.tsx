@@ -34,7 +34,7 @@ export function AppShell() {
         )}
       </header>
       <main id="main" tabIndex={-1} className="shell-main"><Outlet /></main>
-      <footer className="shell-footer muted">kbog ✦ write it, publish it, argue about it.</footer>
+      <footer className="shell-footer muted">kbog — write, publish, moderate.</footer>
     </div>
   )
 }

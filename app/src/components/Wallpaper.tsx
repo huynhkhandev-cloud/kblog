@@ -1,11 +1,11 @@
-/** Loud stickers drifting behind the page: an ambient layer, hidden from assistive tech and from the pointer. */
+/** The colour behind the glass: orange, amber, blue and teal fields that drift slowly. */
 export function Wallpaper() {
   return (
     <div className="wallpaper" aria-hidden="true">
-      <span className="shape shape-ring" />
-      <span className="shape shape-star" />
-      <span className="shape shape-dot" />
-      <span className="shape shape-bar" />
+      <span className="blob" />
+      <span className="blob" />
+      <span className="blob" />
+      <span className="blob" />
     </div>
   )
 }

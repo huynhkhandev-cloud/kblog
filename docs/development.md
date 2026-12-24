@@ -32,8 +32,10 @@ npm --prefix api run build && npm --prefix api run db:indexes
 ```
 
 Audit history is kept for 365 days. To copy it out first, run the export with its own identity and set
-`AUDIT_EXPORT_DIR`. It appends JSON lines (`audit-<date>.jsonl`) and a `checkpoint.json`; a run re-reads a
-one minute overlap and skips ids it already wrote, so it is safe to repeat or schedule:
+either `AUDIT_EXPORT_DIR` (a folder) or `AUDIT_EXPORT_BUCKET` (S3 or an S3-compatible store, with the same
+`STORAGE_REGION` and `S3_ENDPOINT` as media). Each run writes one `audit-<time>.jsonl` object and updates
+`checkpoint.json`; a run re-reads a one minute overlap and skips ids it already wrote, so it is safe to repeat
+or schedule:
 
 ```bash
 npm --prefix api run build && npm --prefix api run audit:export

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { AuthField } from '../components/auth/AuthField'
 import { useAuthOutlet } from '../components/auth/AuthLayout'
+import { ProviderButtons } from '../components/auth/ProviderButtons'
 import { Icon, type IconName } from '../components/Icon'
 import { safe_next } from '../components/RequireAuth'
 import { ErrorNotice } from '../components/State'
@@ -60,6 +61,7 @@ export function LoginPage() {
       {error && <p className="notice error" role="alert">{message}</p>}
       <Submit busy={busy} label={t('auth.tab_login')} busy_label={t('auth.signing_in')} />
       <Link className="auth-link" to="/forgot">{t('auth.forgot_link')}</Link>
+      <ProviderButtons next={next} />
     </form>
   )
 }
@@ -94,6 +96,7 @@ export function RegisterPage() {
       <AuthField label={t('auth.password')} name="password" icon="lock" type="password" autoComplete="new-password" hint={t('auth.password_hint')} meter value={form.password} onChange={change('password')} error={error} required />
       {error && error.fields.length === 0 && <ErrorNotice error={error} />}
       <Submit busy={busy} label={t('auth.tab_register')} busy_label={t('auth.creating')} />
+      <ProviderButtons next="/" />
     </form>
   )
 }

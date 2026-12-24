@@ -1,8 +1,10 @@
-import { Controller, Get, NotFoundException, Param, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, Inject, NotFoundException, Param, Query, Req, Res } from '@nestjs/common';
 import { OidcService, Public, type OidcRedirect } from '@nestjs/authentication';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { AUTH_PROVIDER_IDS } from '../../domain/auth.provider.domain.js';
+import { AUTH_CONFIG } from '../../auth/config/auth.config.token.js';
+import type { AuthConfig } from '../../auth/config/auth.config.js';
+import { AUTH_PROVIDER_IDS, type AuthProviderId } from '../../domain/auth.provider.domain.js';
 
 const provider_schema = z.enum(AUTH_PROVIDER_IDS);
 
@@ -13,7 +15,14 @@ function send(response: Response, redirect: OidcRedirect): void {
 
 @Controller('public/auth/oidc')
 export class OidcController {
-  constructor(private readonly oidc: OidcService) {}
+  constructor(private readonly oidc: OidcService, @Inject(AUTH_CONFIG) private readonly config: AuthConfig) {}
+
+  /** The providers that have credentials, so the sign-in page only enables buttons that work. */
+  @Public()
+  @Get()
+  available(): { providers: AuthProviderId[] } {
+    return { providers: AUTH_PROVIDER_IDS.filter((id) => Boolean(this.config.providers[id])) };
+  }
 
   /** `?link=true` links the provider to the signed-in account instead of signing in. */
   @Public()

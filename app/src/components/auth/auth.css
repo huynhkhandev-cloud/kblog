@@ -102,3 +102,13 @@
   .desk-notes, .byline, .stamp { display: none; }
   .scene-title { font-size: 2.4rem; }
 }
+
+/* Sign in with another account. Brand marks keep their own colours. */
+.providers { display: grid; gap: 10px; }
+.providers-or { display: flex; align-items: center; gap: 12px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.providers-or::before, .providers-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.providers-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.provider { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 46px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 0.86rem; font-weight: 700; text-decoration: none; box-shadow: 0 8px 20px -14px rgb(30 41 82 / 0.6); transition: transform 0.2s; }
+a.provider:hover { transform: translateY(-2px); }
+.provider[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 420px) { .provider span { display: none; } }

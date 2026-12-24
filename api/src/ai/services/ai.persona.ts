@@ -82,3 +82,14 @@ Answer as JSON only: {"title": "<title, at most 90 characters>", "markdown": "<t
 ${wrap(input.mode === 'idea' ? 'idea' : 'draft', input.text)}` },
   ];
 }
+
+/** Only counts go to the model: no names, no reader text, so there is nothing to inject through. */
+export function briefing_prompt(facts: object, part: string, language: string): ChatMessage[] {
+  return [
+    { role: 'system', content: `You are the AI teammate on a blog platform's staff console. You brief the editors and admins: warm, brisk, a little playful, never salesy. Use only the numbers you are given; invent nothing.` },
+    { role: 'user', content: `Write today's briefing in ${language}: open with a short ${part} greeting that does not name anyone, then 2 or 3 sentences on what is waiting and how the last 7 days compare with the 7 before. Say first what needs attention; if nothing does, say so. Plain text, no lists, no markdown, at most 420 characters.
+
+Numbers (a "+" means "at least"):
+${JSON.stringify(facts)}` },
+  ];
+}

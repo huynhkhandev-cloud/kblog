@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
+import { KatiBriefing } from '../components/KatiBriefing'
 import { ErrorNotice } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
 import { useSession } from '../hooks/useSession'
@@ -13,7 +14,6 @@ const WEEK = 7
 const PREVIEW = 4
 const day_ago = (n: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10) }
 const when = (value: string, locale: string) => new Date(value).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const greeting = () => { const hour = new Date().getHours(); return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening' }
 /** A first page says "at least this many" when there is more. */
 const total = <T,>(page?: Page<T>) => (page ? `${page.items.length}${page.next_cursor ? '+' : ''}` : '…')
 
@@ -57,10 +57,12 @@ export function HomePage() {
     <div className="home">
       {failed?.error && <ErrorNotice error={failed.error} retry={failed.reload} />}
 
+      <KatiBriefing person={profile?.display_name.split(' ').at(-1) ?? ''} />
+
       <section className="deck" aria-labelledby="deck-title">
         <div>
           <p>{new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 id="deck-title">{t(greeting())},<br />{profile?.display_name.split(' ').at(-1)}.</h1>
+          <h1 id="deck-title">{t('Today’s queue')}</h1>
           <p>{t(!ready ? 'Checking the queues…' : clear ? 'Nothing is waiting for you.' : 'Some things need a decision.')}</p>
           {ready && !clear && <Link className="btn btn-primary" to={open ? '/reports' : '/comments'}>{t('Start reviewing')}<Icon name="arrow" size={18} /></Link>}
         </div>

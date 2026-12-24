@@ -14,5 +14,6 @@ import { ModerationService } from './services/moderation.service.js';
   imports: [AuditModule, CommunityModule, IdentityModule, PostsModule, MongooseModule.forFeature([{ name: REPORTS_MODEL, schema: report_schema }])],
   controllers: [ModerationController],
   providers: [{ provide: ReportsRepository, useClass: ReportsMongoRepository }, ModerationService],
+  exports: [ModerationService],
 })
 export class ModerationModule {}

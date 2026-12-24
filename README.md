@@ -13,22 +13,32 @@ Readers find articles from a shared link or a search. Authors draft privately an
 
 ## Status
 
-The design is complete and the first backend slice is built. Be precise about what exists:
+The API, the reader site and the staff console are built and run against a development MongoDB. It is not production-ready yet.
 
 | Area | State |
 | --- | --- |
-| Design documents, OpenAPI 3.1 contract (60 operations) | Done, in [`docs/blog`](docs/blog/README.md) |
-| Sign in with Google, Facebook, KAuth, or email and password | Built in `api/`. Provider linking follows the k-sso account policy |
-| Account verification and password reset by email | Built. A sealed queue and a separate worker deliver over SMTP |
-| Roles, profile, author enrollment, error body, request ids, cursor pagination | Built and wired |
-| Site settings, taxonomy, posts with Markdown rendering and publishing, comments, likes, bookmarks, follows and feed | Built |
-| Reports, moderation of posts and comments, account management, audit trail, daily analytics | Built under `/api/v1/console/*` |
-| Cover images (signed upload, WebP worker, public cover route), per-bucket rate limits | Built. Run the worker with `npm --prefix api run worker:media`. Counters are shared through MongoDB |
-| Reader site (`app`) and staff console (`console`) | Built: all routes in docs 06 and 07. A Node renderer server-renders the home and article pages and serves `/sitemap.xml` and `/rss.xml`; other routes render in the browser |
-| Telemetry | Wired through NestJS Observe. It reports only when `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` are set |
-| `app/` and `console/` | Starter projects only. No screens yet |
+| Design documents, OpenAPI 3.1 contract | In [`docs/blog`](docs/blog/README.md). The contract does not list the AI routes yet |
+| Sign in with Google, Facebook, KAuth, or email and password | Built. Provider linking follows the k-sso account policy |
+| Posts, comments, likes, bookmarks, follows, feed, search | Built |
+| Moderation, account management, audit trail, site settings, taxonomy, daily analytics | Built under `/api/v1/console/*` |
+| Cover images, per-bucket rate limits, account mail queue | Built |
+| Reader site (`app`) and staff console (`console`) | Built, in Vietnamese and English, with light and dark themes |
+| Kati, the AI writer and staff assistant | Built. Off unless `AI_ENABLED=true` |
+| Telemetry | Through NestJS Observe, only when its keys are set |
 
-Not yet verified: the identity code has unit and flow tests against in-memory fakes. The newer modules (posts, community, moderation, follows, insights) have **no tests**, and no MongoDB layer has been **run against a live database**, and the Google, Facebook and KAuth consent screens have not been exercised with real credentials. Mail delivery through Cloudflare Email Sending has been sent and received once.
+Not yet verified: automated tests cover identity, mail, ids and media reclaiming only. Posts, community, moderation, follows, insights, the AI features and both web projects have **no tests**. The social sign-in consent screens have not been checked here with real credentials.
+
+## Kati
+
+Kati is one AI account with two jobs, through any OpenAI-compatible endpoint.
+
+- **On the site:** writes posts from news feeds, answers comments and helps authors draft.
+- **In the console:** greets staff with a summary, chats about the site, and gives a safety reading of activity, posts, comments, reports, accounts, the audit log and settings.
+- **On a schedule:** scans new posts and comments and mails violations to an address you set; looks after categories and tags, adding, renaming and removing them.
+
+What it may change without a person: it manages categories and tags (an admin can switch this off; a term in use is retired, not deleted), and, only after an admin delegates it, it hides reported content that plainly breaks the rules. It never suspends an account or closes a report. Its judgements can be wrong.
+
+The content it reviews is sent to the model endpoint you configure.
 
 ## Architecture
 
@@ -69,6 +79,8 @@ Setup, running, tests and the pre-push hook are in [`docs/development.md`](docs/
 ```bash
 npm install                      # root: enables the Husky hooks
 npm --prefix api install
+npm --prefix app install
+npm --prefix console install
 cp api/.env.example api/.env     # fill in the values
 npm run verify                   # build and test every project
 ```

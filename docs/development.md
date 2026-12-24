@@ -16,6 +16,8 @@ MongoDB must be reachable at `MONGODB_URI`. For mail in development, point `SMTP
 
 ```bash
 npm --prefix api run start:dev   # HTTP API on PORT, routes under /api
+npm --prefix app run dev         # reader site on http://localhost:5173
+npm --prefix console run dev     # staff console on http://localhost:5174
 npm --prefix api run build && npm --prefix api run worker:mail   # mail worker, separate process
 npm --prefix api run build && npm --prefix api run worker:media  # optional extra image worker; the API already processes images itself
 ```
@@ -107,6 +109,26 @@ The account is an author with `is_ai` set and no password, so it cannot sign in.
 posts, comments and its author page. Feed text, posts and comments reach the model fenced as untrusted data. Run
 `npm run seed` first so the General category exists. To stop it, set `AI_ENABLED=false` or suspend the account in
 the console. Every action is recorded once in `ai_actions` (kept 90 days), so a restart never repeats it.
+
+### Staff assistant and background jobs
+
+With `AI_ENABLED=true` the console also shows Kati's summary, chat and safety readings (`/api/v1/console/ai/*`).
+Readings are cached for 10 minutes and capped per minute. Three jobs run inside the API process:
+
+| Job | When | Does |
+| --- | --- | --- |
+| Safety scan | every `AI_SCAN_SECONDS` (default 300), only if `AI_ALERT_TO` is set | judges new or edited posts and comments once each and mails one digest of violations |
+| Delegated reports | same interval, only while an admin has switched it on (Reports page) | hides at most 3 confidently judged items per pass, once each, and mails what it hid |
+| Categories and tags | every 6 hours, on until an admin switches it off (Categories or Tags page) | adds, renames and removes terms; a term used by posts or followers is retired, an unused one is deleted |
+
+| Variable | Meaning |
+| --- | --- |
+| `AI_ALERT_TO` | address that receives the alerts; empty turns the scan off |
+| `AI_SCAN_SECONDS` | 30 to 3600 |
+| `AI_ALERT_CONSOLE_URL` | console origin used for the links in the mail, default `http://localhost:5174` |
+
+The alert and delegation mails are sent directly over SMTP by the API, not through the account mail queue, so they
+need `SMTP_*` and `MAIL_FROM` but no mail worker.
 
 ## Migrations
 

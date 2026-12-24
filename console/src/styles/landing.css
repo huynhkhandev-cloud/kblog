@@ -50,3 +50,5 @@ html:has(.landing) { scroll-behavior: smooth; }
 /* The last word is a little taller than its box, and the button must not wrap on a phone. */
 .landing-hero h1 span:last-child { padding-bottom: 0.14em; margin-bottom: -0.14em; }
 .landing-cta { white-space: nowrap; }
+.landing-bar .lang button { min-width: 34px; }
+@media (max-width: 480px) { .landing-bar .landing-cta { display: none; } }

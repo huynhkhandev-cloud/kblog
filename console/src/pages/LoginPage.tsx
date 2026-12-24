@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { LangSwitch } from '../components/LangSwitch'
 import { Icon, type IconName } from '../components/Icon'
 import { Wallpaper } from '../components/Wallpaper'
 import { useSession } from '../hooks/useSession'
 import { useTheme } from '../hooks/useTheme'
 import { ApiError } from '../lib/api.client'
 import '../styles/login.css'
+import { useI18n } from '../hooks/useI18n'
 
 const ORBIT: readonly (readonly [IconName, string])[] = [['flag', '#ff4b0b'], ['comment', '#0f9d8a'], ['posts', '#2f7cf6'], ['users', '#e5a00d'], ['chart', '#d63a00'], ['clock', '#4a5585']]
 
 const safe_next = (value: string | null) => (value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/dashboard')
 
 export function LoginPage() {
+  const { t } = useI18n()
   const { profile, sign_in } = useSession()
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -36,8 +39,9 @@ export function LoginPage() {
     <div className="glass-scope shell login">
       <Wallpaper />
       <header className="login-top">
-        <Link className="lg lg-strong login-back" to="/"><Icon name="arrow" size={18} />Home</Link>
-        <button type="button" className="lg lg-strong login-theme" onClick={toggle} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
+        <Link className="lg lg-strong login-back" to="/"><Icon name="arrow" size={18} />{t('Home')}</Link>
+        <button type="button" className="lg lg-strong login-theme" onClick={toggle} aria-label={t(theme === 'dark' ? 'Use light theme' : 'Use dark theme')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
+        <LangSwitch />
       </header>
       <main className="login-card lg lg-strong">
         <div className="login-art">
@@ -50,30 +54,30 @@ export function LoginPage() {
               ))}
             </ul>
           </div>
-          <h2>Keep the stories good.</h2>
+          <h2>{t('Keep the stories good.')}</h2>
         </div>
         <section className="login-form" aria-labelledby="login-title">
-          <h1 id="login-title">Welcome back</h1>
-          <p className="muted">Sign in with your editor or admin account.</p>
+          <h1 id="login-title">{t('Welcome back')}</h1>
+          <p className="muted">{t('Sign in with your editor or admin account.')}</p>
           {/* Keyed by the message so a repeated failure shakes again. */}
           <form key={error} data-failed={error ? '' : undefined} onSubmit={(event) => void submit(event)}>
             <label className="login-field">
               <Icon name="mail" />
-              <span>Email</span>
+              <span>{t('Email')}</span>
               <input name="email" type="email" autoComplete="username" value={email} onChange={(event) => set_email(event.target.value)} required />
             </label>
             <div className="login-field">
               <Icon name="lock" />
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">{t('Password')}</label>
               <input id="password" name="password" type={shown ? 'text' : 'password'} autoComplete="current-password" value={password} required
                 onChange={(event) => set_password(event.target.value)} onKeyUp={(event) => set_caps(event.getModifierState('CapsLock'))} />
-              <button type="button" onClick={() => set_shown(!shown)} aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown}><Icon name={shown ? 'eye-off' : 'eye'} /></button>
+              <button type="button" onClick={() => set_shown(!shown)} aria-label={t(shown ? 'Hide password' : 'Show password')} aria-pressed={shown}><Icon name={shown ? 'eye-off' : 'eye'} /></button>
             </div>
-            {caps && <p className="login-caps">Caps Lock is on.</p>}
-            {error && <p className="notice error" role="alert">{error}</p>}
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}<Icon name="arrow" size={18} /></button>
+            {caps && <p className="login-caps">{t('Caps Lock is on.')}</p>}
+            {error && <p className="notice error" role="alert">{t(error)}</p>}
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Signing in…') : t('Sign in')}<Icon name="arrow" size={18} /></button>
           </form>
-          <p className="login-note"><Icon name="lock" size={15} />Staff only. Ask an admin if you need access.</p>
+          <p className="login-note"><Icon name="lock" size={15} />{t('Staff only. Ask an admin if you need access.')}</p>
         </section>
       </main>
     </div>

@@ -41,29 +41,6 @@ a { color: inherit; }
 @keyframes drift { to { transform: translate3d(4vw, 5vh, 0) rotate(8deg); } }
 
 .shell { position: relative; z-index: 1; min-height: 100dvh; display: flex; flex-direction: column; }
-/* Header across the window; the navigation is a fixed column on wide screens and a scrolling row on narrow ones. */
-.topbar { position: sticky; top: 12px; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 8px; width: calc(100% - 24px); margin: 12px auto 0; }
-.topbar > * { display: flex; align-items: center; height: 56px; border-radius: 999px; }
-.brand { padding: 0 22px; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.04em; white-space: nowrap; text-decoration: none; }
-.brand b { margin-left: 6px; color: var(--accent); }
-.account { gap: 8px; min-width: 0; padding: 0 9px; }
-.account-face { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--cta, #d63a00); color: #fff; font-weight: 800; }
-.account-name { display: grid; min-width: 0; padding-right: 6px; line-height: 1.2; font-weight: 800; font-size: 0.85rem; white-space: nowrap; }
-.account-name small { color: var(--text-muted); font-weight: 600; text-transform: capitalize; }
-.round { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--surface); color: inherit; cursor: pointer; }
-.side.lg { margin: 14px 12px 0; padding: 8px; border-radius: 28px; }
-.side nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.side a { display: flex; flex: none; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: 16px; font-weight: 700; font-size: 0.92rem; text-decoration: none; }
-.side a:hover { background: color-mix(in srgb, var(--surface) 80%, transparent); }
-.side a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-strong); }
-.side p { display: none; }
-@media (min-width: 1000px) {
-  .side.lg { position: fixed; z-index: 2; top: 82px; bottom: 12px; left: 0; width: 232px; overflow-y: auto; }
-  .side nav { flex-direction: column; }
-  .side p { display: block; margin: 14px 14px 4px; color: var(--text-muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-  .topbar ~ .shell-main { width: auto; max-width: 1240px; margin-left: max(268px, calc((100% - 1240px) / 2)); margin-right: max(24px, calc((100% - 1240px) / 2 - 244px)); }
-}
-@media (max-width: 640px) { .account-name { display: none; } }
 /* Lifted above the fixed wallpaper, or the colour blobs are painted over anything without its own layer. */
 .shell-main { position: relative; z-index: 1; width: min(1120px, calc(100% - 24px)); margin: 28px auto 64px; flex: 1; }
 .shell-footer { text-align: center; padding: 24px; font-size: 0.85rem; }
@@ -126,7 +103,8 @@ form.wide { max-width: none; }
 .table-list { display: grid; gap: 8px; }
 .table-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .table-row .grow { flex: 1; min-width: 200px; }
-.status { font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-muted); text-transform: capitalize; }
+.status { font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-muted); display: inline-block; }
+.status::first-letter { text-transform: uppercase; }
 .status.published { background: #e3f6ea; color: #14633a; }
 .status.hidden { background: #fde8e6; color: #9b1c12; }
 .dark .status.published { background: #12351f; color: #8fe0ad; }
@@ -146,3 +124,41 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(4px);
 @media (prefers-reduced-transparency: reduce) {
   .lg, .lg-strong { background: var(--surface); backdrop-filter: none; }
 }
+
+/* Same as the reader app: no visible scrollbars, scrolling unchanged. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+
+/* App shell: the window never moves; only the content pane scrolls, so the bar and drawer stay put. */
+html, body { overscroll-behavior: none; }
+.app { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px auto minmax(0, 1fr); }
+.appbar, .drawer { z-index: 2; background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(24px) saturate(180%); }
+.appbar { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.04em; white-space: nowrap; text-decoration: none; }
+.brand b { color: var(--accent); }
+.appbar-title { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.icon-btn { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.icon-btn:hover { background: var(--accent-soft); }
+.account { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.account-face { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--cta, #d63a00); color: #fff; font-weight: 800; }
+.account-name { display: grid; line-height: 1.2; font-weight: 800; font-size: 0.85rem; white-space: nowrap; }
+.account-name small { color: var(--text-muted); font-weight: 600; }
+.lang { display: flex; flex: none; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.lang button { min-width: 36px; min-height: 30px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 800; font-size: 0.75rem; cursor: pointer; }
+.lang button[aria-pressed='true'] { background: var(--cta, #d63a00); color: #fff; }
+.drawer { display: flex; gap: 4px; overflow: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.drawer a { display: flex; flex: none; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+.drawer a:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.drawer a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-strong); font-weight: 800; }
+.drawer p { display: none; }
+.app-main { position: relative; z-index: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.app-main > div { max-width: 1600px; margin: 0 auto; }
+@media (min-width: 1000px) {
+  .app { grid-template-columns: 256px minmax(0, 1fr); grid-template-rows: 64px minmax(0, 1fr); }
+  .appbar { grid-column: 1 / -1; }
+  .appbar .brand { width: 236px; }
+  .drawer { flex-direction: column; border-right: 1px solid var(--line); border-bottom: 0; }
+  .drawer p { display: block; margin: 8px 0 0; padding: 16px 16px 6px; border-top: 1px solid var(--line); color: var(--text-muted); font-size: 0.8rem; font-weight: 700; }
+  .app-main { padding: 24px; }
+}
+@media (max-width: 760px) { .account, .appbar-title { display: none; } .appbar .brand { margin-right: auto; } }

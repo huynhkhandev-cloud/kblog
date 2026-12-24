@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../lib/api.client'
+import { useI18n } from '../hooks/useI18n'
 
 interface ReasonDialogProps {
   open: boolean
@@ -13,6 +14,7 @@ interface ReasonDialogProps {
 
 /** Every staff change is confirmed with a written reason; the reason lands in the audit log. */
 export function ReasonDialog({ open, title, summary, confirm_label, danger, on_confirm, on_cancel }: ReasonDialogProps) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
   const [reason, set_reason] = useState('')
   const [busy, set_busy] = useState(false)
@@ -27,7 +29,7 @@ export function ReasonDialog({ open, title, summary, confirm_label, danger, on_c
 
   const submit = async () => {
     set_busy(true); set_error(undefined)
-    try { await on_confirm(reason.trim()) } catch (failure) { set_error(failure instanceof ApiError ? failure.message : 'Something went wrong.') } finally { set_busy(false) }
+    try { await on_confirm(reason.trim()) } catch (failure) { set_error(failure instanceof ApiError ? t(failure.message) : t('Something went wrong.')) } finally { set_busy(false) }
   }
 
   return (
@@ -36,13 +38,13 @@ export function ReasonDialog({ open, title, summary, confirm_label, danger, on_c
         <h3 id="reason-title">{title}</h3>
         <div className="muted">{summary}</div>
         <div className="field">
-          <label htmlFor="reason">Reason (kept in the audit history)</label>
+          <label htmlFor="reason">{t('Reason (kept in the audit history)')}</label>
           <textarea id="reason" style={{ minHeight: 90, fontFamily: 'inherit' }} value={reason} maxLength={500} onChange={(event) => set_reason(event.target.value)} required />
         </div>
         {error && <p className="field-error" role="alert">{error}</p>}
         <div className="row">
-          <button type="submit" className={danger ? 'btn btn-danger' : 'btn btn-primary'} disabled={busy || reason.trim() === ''}>{busy ? 'Working…' : confirm_label}</button>
-          <button type="button" className="btn btn-ghost" onClick={on_cancel}>Cancel</button>
+          <button type="submit" className={danger ? 'btn btn-danger' : 'btn btn-primary'} disabled={busy || reason.trim() === ''}>{busy ? t('Working…') : confirm_label}</button>
+          <button type="button" className="btn btn-ghost" onClick={on_cancel}>{t('Cancel')}</button>
         </div>
       </form>
     </dialog>

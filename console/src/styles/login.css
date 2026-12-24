@@ -45,3 +45,5 @@
 @keyframes login-in { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
 @keyframes spin { to { rotate: 360deg; } }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.login-top { align-items: center; gap: 8px; }
+.login-top > .lang { height: 44px; margin-left: auto; align-items: center; background: var(--surface); }

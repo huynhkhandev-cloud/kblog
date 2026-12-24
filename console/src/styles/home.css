@@ -1,7 +1,7 @@
 /* A twelve-column bento: the dark deck leads, everything else is glass. */
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .home > .notice { grid-column: 1 / -1; }
-.home > section { min-width: 0; padding: clamp(18px, 2.4vw, 28px); border-radius: 36px; }
+.home > section { min-width: 0; padding: 20px; border-radius: 24px; }
 .home header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
 .home h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.03em; }
 .home header > a { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 0.85rem; text-decoration: none; }
@@ -67,7 +67,7 @@
   .home { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .deck, .pulse { grid-column: span 7; }
   .inbox { grid-column: span 5; }
-  .shelf, .log { grid-column: span 5; }
+  .shelf { grid-column: span 5; }
   .log { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: no-preference) {

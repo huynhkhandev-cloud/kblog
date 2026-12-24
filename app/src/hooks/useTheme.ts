@@ -19,5 +19,5 @@ export function useTheme() {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     localStorage.setItem(KEY, theme)
   }, [theme, ready])
-  return { theme, toggle: () => set_theme((current) => (current === 'dark' ? 'light' : 'dark')) }
+  return { theme, set_theme, toggle: () => set_theme((current) => (current === 'dark' ? 'light' : 'dark')) }
 }

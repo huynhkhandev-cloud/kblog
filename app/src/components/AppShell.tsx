@@ -3,15 +3,14 @@ import { can_write, useSession } from '../hooks/useSession'
 import { useTheme } from '../hooks/useTheme'
 import { LANGUAGES, useI18n } from '../lib/i18n'
 import { Icon } from './Icon'
+import { Switcher } from './Switcher'
 import { Wallpaper } from './Wallpaper'
 
 export function AppShell() {
   const { profile, sign_out } = useSession()
-  const { theme, toggle } = useTheme()
+  const { theme, set_theme } = useTheme()
   const { t, language, set_language } = useI18n()
   const navigate = useNavigate()
-  const next_language = LANGUAGES.find((item) => item.code !== language) ?? LANGUAGES[0]!
-  const current_language = LANGUAGES.find((item) => item.code === language) ?? LANGUAGES[0]!
 
   return (
     <div className="glass-scope shell">
@@ -38,12 +37,11 @@ export function AppShell() {
         </nav>
 
         <div className="tools">
-          <button type="button" className="tool" onClick={() => set_language(next_language.code)} aria-label={`${t('language.label')}: ${current_language.name}. → ${next_language.name}`} title={next_language.name}>
-            <Icon name="languages" /><span className="tool-code">{current_language.short}</span>
-          </button>
-          <button type="button" className="tool tool-round" onClick={toggle} aria-pressed={theme === 'dark'} aria-label={theme === 'dark' ? t('theme.to_light') : t('theme.to_dark')} title={theme === 'dark' ? t('theme.to_light') : t('theme.to_dark')}>
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-          </button>
+          <Switcher label={t('language.label')} value={language} on_change={set_language} options={LANGUAGES.map((item) => ({ value: item.code, label: item.name, content: <span className="switcher-text">{item.short}</span> }))} />
+          <Switcher label={t('theme.label')} value={theme} on_change={set_theme} options={[
+            { value: 'light', label: t('theme.to_light'), content: <Icon name="sun" size={17} /> },
+            { value: 'dark', label: t('theme.to_dark'), content: <Icon name="moon" size={17} /> },
+          ]} />
           {profile ? (
             <>
               <Link className="tool" to="/account" title={t('action.account')}><Icon name="user" /><span className="tool-name">{profile.display_name}</span></Link>

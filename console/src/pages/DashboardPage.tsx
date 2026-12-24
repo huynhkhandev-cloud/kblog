@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ErrorNotice, Skeletons } from '../components/State'
+import { VolumeChart } from '../components/VolumeChart'
 import { useAsync } from '../hooks/useAsync'
 import { api } from '../lib/api.client'
 import type { Day } from '../lib/api.types'
@@ -11,7 +12,7 @@ const days_ago = (n: number) => { const d = new Date(); d.setUTCDate(d.getUTCDat
 export function DashboardPage() {
   const [from, set_from] = useState(days_ago(6))
   const [to, set_to] = useState(iso(new Date()))
-  const data = useAsync((signal) => api.get<{ days: Day[] }>('/console/analytics', { from, to }, signal), [from, to])
+  const data = useAsync((signal) => api.get<{ days: Day[] }>('/console/analytics', { from, to }, signal), [from, to], true)
   const days = data.data?.days ?? []
   const total = (key: keyof Omit<Day, 'day'>) => days.reduce((sum, day) => sum + day[key], 0)
   const today = iso(new Date())
@@ -34,6 +35,7 @@ export function DashboardPage() {
             <Tile label="Comments" value={total('comments')} to="/comments" />
             <Tile label="Reports opened" value={total('reports')} to="/reports" />
           </div>
+          <VolumeChart days={days} />
           <div className="panel lg" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <caption className="sr-only">Daily counts, UTC</caption>

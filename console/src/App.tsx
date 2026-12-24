@@ -24,7 +24,7 @@ export default function App() {
             <Route path="comments" element={<CommentsPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route element={<AdminOnly />}>
-              <Route path="users" element={<UsersPage />} />
+              <Route path="users/:id?" element={<UsersPage />} />
               <Route path="taxonomy/categories" element={<TaxonomyPage kind="category" />} />
               <Route path="taxonomy/tags" element={<TaxonomyPage kind="tag" />} />
               <Route path="settings" element={<SettingsPage />} />

@@ -26,6 +26,7 @@
     "audit:export": "node dist/audit/export/audit.export.main.js",
     "seed": "node dist/operations/seed.main.js",
     "reconcile": "node dist/operations/reconcile.main.js",
+    "admin:bootstrap": "node dist/operations/admin.bootstrap.main.js",
     "worker:media": "node dist/media/worker/media.worker.main.js",
     "gateway:fixture": "node scripts/staff.gateway.fixture.mjs"
   },

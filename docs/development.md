@@ -88,6 +88,16 @@ npm --prefix api run build && npm --prefix api run reconcile  # recount likes an
 
 `reconcile` is meant to run twice a day. It skips a post whose engagement changed while it was counting.
 
+## First administrator
+
+Once, as the operator identity, provision the first admin. It creates a verified account with no password,
+promotes it, records the bootstrap in the audit history and queues the normal one-time password link (the mail
+worker sends it). It refuses to run when an admin already exists:
+
+```bash
+npm --prefix api run build && npm --prefix api run admin:bootstrap -- admin@example.com "Display Name"
+```
+
 ## Backup and restore
 
 Both scripts read `MONGODB_URI` from the environment and need the MongoDB Database Tools installed.

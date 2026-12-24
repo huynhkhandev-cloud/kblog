@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
-import { KatiBriefing } from '../components/KatiBriefing'
 import { ErrorNotice } from '../components/State'
 import { useAsync } from '../hooks/useAsync'
 import { useSession } from '../hooks/useSession'
@@ -56,8 +55,6 @@ export function HomePage() {
   return (
     <div className="home">
       {failed?.error && <ErrorNotice error={failed.error} retry={failed.reload} />}
-
-      <KatiBriefing person={profile?.display_name.split(' ').at(-1) ?? ''} />
 
       <section className="deck" aria-labelledby="deck-title">
         <div>

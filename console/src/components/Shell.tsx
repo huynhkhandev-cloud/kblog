@@ -4,6 +4,7 @@ import { cap, useI18n } from '../hooks/useI18n'
 import { is_staff, useSession } from '../hooks/useSession'
 import { Icon, type IconName } from './Icon'
 import { JumpSearch } from './JumpSearch'
+import { KatiChat } from './KatiChat'
 import { LangSwitch } from './LangSwitch'
 import { ThemeSwitch } from './ThemeSwitch'
 import { Skeletons } from './State'
@@ -74,6 +75,7 @@ export function Shell() {
         </div>
       </header>
       <main id="main" ref={main} tabIndex={-1} className="app-main"><div><Outlet /></div></main>
+      <KatiChat person={profile.display_name.split(' ').at(-1) ?? ''} />
     </div>
   )
 }

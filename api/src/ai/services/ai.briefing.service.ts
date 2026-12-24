@@ -1,16 +1,18 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ActivityService } from '../../insights/services/activity.service.js';
 import { ModerationService } from '../../moderation/services/moderation.service.js';
-import { AiClient } from '../client/ai.client.js';
+import { AiClient, type ChatMessage } from '../client/ai.client.js';
 import { AI_CONFIG } from '../config/ai.config.tokens.js';
 import type { AiConfig } from '../config/ai.config.js';
-import { briefing_prompt } from './ai.persona.js';
+import { briefing_prompt, console_chat_prompt } from './ai.persona.js';
 
 const DAY_MS = 86_400_000;
 const WEEK = 7;
 const QUEUE_CAP = 50;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const TEXT_MAX = 600;
+/** A ceiling on chat calls for the whole staff: every call costs money. */
+const CHATS_PER_MINUTE = 15;
 
 export interface BriefingFacts {
   readonly open_reports: number;
@@ -34,6 +36,7 @@ export class AiBriefingService {
   private readonly logger = new Logger(AiBriefingService.name);
   private readonly client: AiClient;
   private readonly cache = new Map<string, { at: number; text: string }>();
+  private chats: number[] = [];
 
   constructor(@Inject(AI_CONFIG) private readonly config: AiConfig, private readonly moderation: ModerationService, private readonly activity: ActivityService) {
     this.client = new AiClient(config);
@@ -42,6 +45,21 @@ export class AiBriefingService {
   async brief(part: string, language: string): Promise<Briefing> {
     const facts = await this.facts();
     return { name: this.config.bot_name, facts, text: await this.write(facts, part, language) };
+  }
+
+  /** Answers a staff question from the same numbers; null when the model is off, busy or failing. */
+  async answer(history: readonly ChatMessage[], language: string): Promise<{ text: string | null }> {
+    const now = Date.now();
+    this.chats = this.chats.filter((at) => now - at < 60_000);
+    if (!this.config.enabled || this.chats.length >= CHATS_PER_MINUTE) return { text: null };
+    this.chats.push(now);
+    try {
+      const text = await this.client.chat(console_chat_prompt(await this.facts(), history, language), { temperature: 0.6, max_tokens: 600 });
+      return { text: text.slice(0, TEXT_MAX) };
+    } catch (error) {
+      this.logger.warn(`could not answer: ${error instanceof Error ? error.message : 'unknown error'}`);
+      return { text: null };
+    }
   }
 
   private async facts(): Promise<BriefingFacts> {

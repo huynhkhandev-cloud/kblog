@@ -22,6 +22,8 @@ const PATHS = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   spark: <><path d="M11 3 12.8 9.2 19 11l-6.2 1.8L11 19l-1.8-6.2L3 11l6.2-1.8z" /><path d="M18.5 16v5M16 18.5h5" /></>,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  send: <path d="M4 12 20 4l-6 16-3-7z" />,
 } as const
 
 export type IconName = keyof typeof PATHS

@@ -1,7 +1,9 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { can_write, useSession } from '../hooks/useSession'
+import { useSlider } from '../hooks/useSlider'
 import { useTheme } from '../hooks/useTheme'
 import { LANGUAGES, useI18n } from '../lib/i18n'
+import { smooth } from '../lib/transition'
 import { Icon } from './Icon'
 import { Switcher } from './Switcher'
 import { Wallpaper } from './Wallpaper'
@@ -11,6 +13,10 @@ export function AppShell() {
   const { theme, set_theme } = useTheme()
   const { t, language, set_language } = useI18n()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const nav = useSlider<HTMLElement>('a[aria-current="page"]', [pathname, language, profile])
+  // Keyed by section, not by full path: saving a new post moves studio/new to studio/:id and must not remount the editor.
+  const section = pathname.split('/')[1]
 
   return (
     <div className="glass-scope shell">
@@ -29,7 +35,8 @@ export function AppShell() {
 
         </div>
         <div className="island island-nav lg lg-strong">
-        <nav className="nav" aria-label={t('nav.main')}>
+        <nav ref={nav.track} className="nav" aria-label={t('nav.main')} style={nav.style} data-ready={nav.ready ? '' : undefined}>
+          <span className="nav-thumb" aria-hidden="true" />
           <NavLink to="/" end><Icon name="clock" /><span>{t('nav.latest')}</span></NavLink>
           <NavLink to="/search"><Icon name="search" /><span>{t('nav.search')}</span></NavLink>
           {profile && <NavLink to="/following"><Icon name="heart" /><span>{t('nav.following')}</span></NavLink>}
@@ -39,8 +46,8 @@ export function AppShell() {
 
         </div>
         <div className="island lg lg-strong">
-          <Switcher label={t('language.label')} value={language} on_change={set_language} options={LANGUAGES.map((item) => ({ value: item.code, label: item.name, content: <span className="switcher-text">{item.short}</span> }))} />
-          <Switcher label={t('theme.label')} value={theme} on_change={set_theme} options={[
+          <Switcher label={t('language.label')} value={language} on_change={(next) => smooth(() => set_language(next))} options={LANGUAGES.map((item) => ({ value: item.code, label: item.name, content: <span className="switcher-text">{item.short}</span> }))} />
+          <Switcher label={t('theme.label')} value={theme} on_change={(next) => smooth(() => set_theme(next))} options={[
             { value: 'light', label: t('theme.to_light'), content: <Icon name="sun" size={17} /> },
             { value: 'dark', label: t('theme.to_dark'), content: <Icon name="moon" size={17} /> },
           ]} />
@@ -54,7 +61,7 @@ export function AppShell() {
           )}
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="shell-main"><Outlet /></main>
+      <main id="main" tabIndex={-1} className="shell-main"><div key={section} className="page"><Outlet /></div></main>
       <footer className="shell-footer muted">{t('footer.tagline')}</footer>
     </div>
   )

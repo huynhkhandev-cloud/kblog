@@ -10,6 +10,7 @@ import { api, seed_key } from '../lib/api.client'
 import type { Page, PostCard, Site, Term } from '../lib/api.types'
 import { Icon } from '../components/Icon'
 import { useI18n } from '../lib/i18n'
+import { smooth } from '../lib/transition'
 
 const FRONT_COUNT = 5
 
@@ -47,7 +48,7 @@ export function HomePage() {
         <h1>{site.data?.site_name ?? 'kbog'}</h1>
         <p className="tagline muted">{site.data?.description ?? t('home.tagline')}</p>
         <div className="masthead-bar">
-          <Lens label={t('home.filter')} items={lens_items} value={filter} on_change={set_filter} />
+          <Lens label={t('home.filter')} items={lens_items} value={filter} on_change={(id) => smooth(() => set_filter(id))} />
           <div className="row">
             <Link className="btn btn-ghost btn-small" to="/search"><Icon name="search" size={16} /><span>{t('nav.search')}</span></Link>
             {site.data?.registration_open && <Link className="btn btn-primary btn-small" to="/register"><Icon name="pen" size={16} /><span>{t('action.write')}</span></Link>}

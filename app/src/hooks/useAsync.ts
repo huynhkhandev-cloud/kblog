@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../lib/api.client'
-import { seed_drop, seed_peek } from '../lib/seed'
+import { cache_peek, cache_put, seed_drop, seed_peek } from '../lib/seed'
 
 export interface AsyncState<T> {
   data: T | undefined
@@ -15,7 +15,10 @@ export interface AsyncState<T> {
  */
 export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, deps: readonly unknown[], seed_key?: string): AsyncState<T> {
   const [initial] = useState(() => seed_peek<T>(seed_key))
-  const [state, set_state] = useState<{ data?: T; error?: ApiError; loading: boolean }>(initial === undefined ? { loading: true } : { data: initial, loading: false })
+  const [state, set_state] = useState<{ data?: T; error?: ApiError; loading: boolean }>(() => {
+    const known = initial ?? cache_peek<T>(seed_key)
+    return known === undefined ? { loading: true } : { data: known, loading: false }
+  })
   const [tick, set_tick] = useState(0)
   const seeded = useRef(initial !== undefined)
   const reload = useCallback(() => set_tick((n) => n + 1), [])
@@ -24,12 +27,16 @@ export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, deps: rea
     if (seeded.current) {
       seeded.current = false
       seed_drop(seed_key)
+      cache_put(seed_key, initial)
       return
     }
     const controller = new AbortController()
     set_state((current) => ({ data: current.data, loading: true }))
     load(controller.signal).then(
-      (data) => set_state({ data, loading: false }),
+      (data) => {
+        cache_put(seed_key, data)
+        set_state({ data, loading: false })
+      },
       (error: unknown) => {
         if (controller.signal.aborted) return
         set_state({ error: error instanceof ApiError ? error : new ApiError(0, 'ERROR', 'Something went wrong.'), loading: false })

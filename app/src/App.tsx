@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { RequireAuth } from './components/RequireAuth'
 import { SessionProvider } from './hooks/useSession'
-import { I18nProvider, useI18n } from './lib/i18n'
+import { I18nProvider } from './lib/i18n'
 import { ArticlePage } from './pages/ArticlePage'
 import { AuthorPage } from './pages/AuthorPage'
 import { ForgotPage, LoginPage, RegisterPage, ResetPage, VerifyPage } from './pages/AuthPages'
@@ -14,11 +14,9 @@ import { SearchPage } from './pages/SearchPage'
 import { StudioPage } from './pages/StudioPage'
 import { TermPage } from './pages/TermPage'
 
-/** Switching language remounts the routes, so every page re-reads its strings and dates. */
 function Pages() {
-  const { language } = useI18n()
   return (
-        <Routes key={language}>
+        <Routes>
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
             <Route path="search" element={<SearchPage />} />

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../lib/api.client'
 import type { Page } from '../lib/api.types'
-import { seed_drop, seed_peek } from '../lib/seed'
+import { cache_peek, cache_put, seed_drop, seed_peek } from '../lib/seed'
 
 /**
  * Cursor paging: the first page loads on mount and on `deps` change, "Load more" appends and keeps what is shown.
@@ -9,9 +9,10 @@ import { seed_drop, seed_peek } from '../lib/seed'
  */
 export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSignal) => Promise<Page<T>>, deps: readonly unknown[], seed_key?: string) {
   const [initial] = useState(() => seed_peek<Page<T>>(seed_key))
-  const [items, set_items] = useState<T[]>(initial?.items ?? [])
-  const [cursor, set_cursor] = useState<string | null>(initial?.next_cursor ?? null)
-  const [loading, set_loading] = useState(initial === undefined)
+  const [known] = useState(() => initial ?? cache_peek<Page<T>>(seed_key))
+  const [items, set_items] = useState<T[]>(known?.items ?? [])
+  const [cursor, set_cursor] = useState<string | null>(known?.next_cursor ?? null)
+  const [loading, set_loading] = useState(known === undefined)
   const [error, set_error] = useState<ApiError>()
   const controller = useRef<AbortController>(undefined)
   const seeded = useRef(initial !== undefined)
@@ -24,6 +25,7 @@ export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSign
     set_error(undefined)
     load(next, current.signal).then(
       (page) => {
+        if (!next) cache_put(seed_key, page)
         set_items((existing) => (next ? [...existing, ...page.items] : page.items))
         set_cursor(page.next_cursor)
         set_loading(false)
@@ -41,10 +43,13 @@ export function usePaged<T>(load: (cursor: string | undefined, signal: AbortSign
     if (seeded.current) {
       seeded.current = false
       seed_drop(seed_key)
+      cache_put(seed_key, initial)
       return
     }
-    set_items([])
-    set_cursor(null)
+    // A cached first page stays on screen while it is refetched.
+    const cached = cache_peek<Page<T>>(seed_key)
+    set_items(cached?.items ?? [])
+    set_cursor(cached?.next_cursor ?? null)
     run(undefined)
     return () => controller.current?.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps

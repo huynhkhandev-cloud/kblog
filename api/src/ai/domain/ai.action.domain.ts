@@ -1,4 +1,4 @@
-export const AI_ACTION_KINDS = ['post', 'comment', 'reply', 'like'] as const;
+export const AI_ACTION_KINDS = ['post', 'comment', 'reply', 'like', 'scan'] as const;
 export type AiActionKind = (typeof AI_ACTION_KINDS)[number];
 
 /** One thing the AI writer did (or is doing). The unique `(kind, key)` pair keeps it from doing the same thing twice. */

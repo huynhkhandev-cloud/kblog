@@ -15,7 +15,7 @@ const STATES = ['published', 'hidden', 'archived'] as const
 
 interface PostFinding { id: string; title: string; level: 'high' | 'watch'; category: string; reason: string; reports: number }
 interface PostSafety { name: string; level: Level; summary: string | null; reviewed: number; findings: PostFinding[] }
-const CATEGORY: Record<string, string> = { spam: 'Spam', scam: 'Scam', abuse: 'Abuse', personal_data: 'Personal data', unsafe: 'Unsafe content', reported: 'Reported' }
+const CATEGORY: Record<string, string> = { spam: 'Spam', scam: 'Scam', abuse: 'Abuse', personal_data: 'Personal data', unsafe: 'Unsafe content', illegal: 'Illegal', reported: 'Reported' }
 
 export function PostsPage() {
   const { t, lang, locale } = useI18n()

@@ -13,6 +13,10 @@ export interface AiConfig {
   readonly comments_per_day: number;
   readonly replies_per_day: number;
   readonly tick_seconds: number;
+  /** Where violation alerts are mailed; the scan is off without it. */
+  readonly alert_to?: string;
+  readonly scan_seconds: number;
+  readonly console_url: string;
 }
 
 const DEFAULT_FEEDS = [
@@ -44,7 +48,12 @@ export function load_ai_config(env: Env = process.env): AiConfig {
   }
   const feeds = (env.AI_FEEDS ?? '').split(',').map((feed) => feed.trim()).filter(Boolean);
   const languages = (env.AI_LANGUAGES ?? '').split(',').map((language) => language.trim()).filter(Boolean);
+  const alert_to = (env.AI_ALERT_TO ?? '').trim();
+  if (alert_to && !/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(alert_to)) throw new Error('AI_ALERT_TO must be one mail address');
   return {
+    ...(alert_to && { alert_to }),
+    scan_seconds: whole_number(env, 'AI_SCAN_SECONDS', 300, 30, 3600),
+    console_url: (env.AI_ALERT_CONSOLE_URL ?? '').trim().replace(/\/+$/, '') || 'http://localhost:5174',
     enabled, base_url, api_key, model,
     bot_email: (env.AI_BOT_EMAIL ?? 'kbog-ai@bot.invalid').trim().toLowerCase(),
     bot_name: (env.AI_BOT_NAME ?? 'kbog AI').trim().slice(0, 80),

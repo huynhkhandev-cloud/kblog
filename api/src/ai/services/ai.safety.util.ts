@@ -1,6 +1,6 @@
 import { clean_text } from './ai.text.util.js';
 
-export const CATEGORIES = ['spam', 'scam', 'abuse', 'personal_data', 'unsafe'] as const;
+export const CATEGORIES = ['spam', 'scam', 'abuse', 'personal_data', 'unsafe', 'illegal'] as const;
 
 export interface Verdict {
   readonly n: number;

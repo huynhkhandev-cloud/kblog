@@ -109,9 +109,9 @@ const SAFETY_VOICE = `You are the AI safety reviewer on a blog platform's staff 
 export function post_safety_prompt(posts: readonly { title: string; text: string }[], language: string): ChatMessage[] {
   return [
     { role: 'system', content: SAFETY_VOICE },
-    { role: 'user', content: `Review these published posts for spam, scams or phishing, abuse or hate, exposed personal data, and dangerous or adult content. Ordinary opinions, jokes, news and technical writing are fine: flag only what an editor should really open.
+    { role: 'user', content: `Review these published posts for spam, scams or phishing, abuse or hate, exposed personal data, dangerous or adult content, and anything unlawful ("illegal": selling drugs or weapons, gambling, fraud, forged documents, pirated or stolen goods, violent or sexual crime). Ordinary opinions, jokes, news and technical writing are fine: flag only what an editor should really open.
 Write "summary" (at most 2 short sentences, 220 characters) and each "reason" (at most 140 characters) in ${language}.
-Answer as JSON only: {"summary": "...", "findings": [{"n": 1, "level": "high" or "watch", "category": "spam" | "scam" | "abuse" | "personal_data" | "unsafe", "reason": "..."}]}
+Answer as JSON only: {"summary": "...", "findings": [{"n": 1, "level": "high" or "watch", "category": "spam" | "scam" | "abuse" | "personal_data" | "unsafe" | "illegal", "reason": "..."}]}
 
 ${posts.map((post, index) => wrap(`post ${index + 1}`, `${post.title}\n${post.text}`)).join('\n')}` },
   ];
@@ -128,10 +128,10 @@ ${JSON.stringify(facts)}` },
 export function comment_safety_prompt(items: readonly { post: string; comment: string }[], language: string): ChatMessage[] {
   return [
     { role: 'system', content: SAFETY_VOICE },
-    { role: 'user', content: `Judge each comment below, with the post it answers, for spam, scams or phishing, abuse or hate, exposed personal data, and dangerous or adult content. Disagreement, criticism, jokes and short praise are not violations. When unsure, it is not a violation.
+    { role: 'user', content: `Judge each comment below, with the post it answers, for spam, scams or phishing, abuse or hate, exposed personal data, dangerous or adult content, and anything unlawful ("illegal": selling drugs or weapons, gambling, fraud, forged documents, pirated or stolen goods, violent or sexual crime). Disagreement, criticism, jokes and short praise are not violations. When unsure, it is not a violation.
 List only the comments that break these rules. Use "high" for clear or serious harm, otherwise "watch". Set "post_violates" to true only when the post itself breaks the rules.
 Write "summary" (at most 2 short sentences, 220 characters) and each "reason" (at most 140 characters) in ${language}.
-Answer as JSON only: {"summary": "...", "findings": [{"n": 1, "level": "high" or "watch", "category": "spam" | "scam" | "abuse" | "personal_data" | "unsafe", "post_violates": false, "reason": "..."}]}
+Answer as JSON only: {"summary": "...", "findings": [{"n": 1, "level": "high" or "watch", "category": "spam" | "scam" | "abuse" | "personal_data" | "unsafe" | "illegal", "post_violates": false, "reason": "..."}]}
 
 ${items.map((item, index) => wrap(`comment ${index + 1}`, `Post: ${item.post}\nComment: ${item.comment}`)).join('\n')}` },
   ];

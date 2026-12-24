@@ -14,7 +14,7 @@ import '../styles/posts.css'
 import '../styles/comments.css'
 
 const STATES = ['pending', 'visible', 'hidden'] as const
-const CATEGORY: Record<string, string> = { spam: 'Spam', scam: 'Scam', abuse: 'Abuse', personal_data: 'Personal data', unsafe: 'Unsafe content' }
+const CATEGORY: Record<string, string> = { spam: 'Spam', scam: 'Scam', abuse: 'Abuse', personal_data: 'Personal data', unsafe: 'Unsafe content', illegal: 'Illegal' }
 
 interface Person { id: string; name: string }
 type Action = 'hide_comment' | 'suspend_commenter' | 'hide_post' | 'suspend_post_author'

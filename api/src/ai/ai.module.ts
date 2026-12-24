@@ -17,6 +17,7 @@ import { ai_action_schema } from './schemas/ai.action.schema.js';
 import { AiActivityService } from './services/ai.activity.service.js';
 import { AiBriefingService } from './services/ai.briefing.service.js';
 import { AiSafetyService } from './services/ai.safety.service.js';
+import { AiAlertService } from './services/ai.alert.service.js';
 import { AiRunnerService } from './services/ai.runner.service.js';
 import { AiSuggestService } from './services/ai.suggest.service.js';
 import { AiWriteService } from './services/ai.write.service.js';
@@ -27,7 +28,7 @@ import { AiWriteService } from './services/ai.write.service.js';
   providers: [
     { provide: AI_CONFIG, useFactory: () => load_ai_config() },
     { provide: AiActionsRepository, useClass: AiActionsMongoRepository },
-    AiActivityService, AiRunnerService, AiSuggestService, AiBriefingService, AiSafetyService, AiWriteService,
+    AiActivityService, AiRunnerService, AiSuggestService, AiBriefingService, AiSafetyService, AiAlertService, AiWriteService,
   ],
 })
 export class AiModule {}

@@ -120,7 +120,7 @@ export class AiSafetyService {
       const comment = comments[verdict.n - 1]!;
       const post = posts.get(comment.post_id);
       const hidden_before = hidden.filter((row) => row.author_id === comment.author_id && row._id !== comment._id).length;
-      const serious = verdict.level === 'high' && ['spam', 'scam', 'abuse'].includes(verdict.category);
+      const serious = verdict.level === 'high' && ['spam', 'scam', 'abuse', 'illegal'].includes(verdict.category);
       const actions: Action[] = [];
       if (comment.status !== 'hidden') actions.push('hide_comment');
       if (serious || hidden_before >= REPEAT_AFTER) actions.push('suspend_commenter');

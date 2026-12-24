@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router'
+import { Icon } from '../components/Icon'
 import { KatiSafety, type Level } from '../components/KatiSafety'
 import { ReasonDialog } from '../components/ReasonDialog'
 import { Empty, ErrorNotice, Skeletons } from '../components/State'
@@ -74,29 +75,56 @@ export function PostsPage() {
 }
 
 export function PostDetailPage() {
-  const { t } = useI18n()
+  const { t, lang, locale } = useI18n()
   const { id = '' } = useParams()
   const post = useAsync((signal) => api.get<StaffPost>(`/console/posts/${id}`, undefined, signal), [id])
+  const safety = useAsync((signal) => api.get<PostSafety>(`/console/ai/safety/posts/${id}`, { lang }, signal), [id, lang], true)
   const [action, set_action] = useState<'hide' | 'clear'>()
   const [current, set_current] = useState<StaffPost>()
   const shown = current ?? post.data
 
-  if (post.loading && !shown) return <Skeletons count={1} />
+  if (post.loading && !shown) return <Skeletons count={2} />
   if (post.error) return <div className="stack"><ErrorNotice error={post.error} retry={post.reload} /><Link to="/posts">{t('Back to posts')}</Link></div>
   const data = shown!
+  const finding = safety.data?.findings[0]
+  const words = data.article.html.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length
 
   return (
-    <div className="stack">
-      <Link to="/posts">← {t('Released posts')}</Link>
-      <h1>{data.article.title}</h1>
-      <p className="meta"><span className={`status ${data.status}`}>{t(data.status)}</span><span>{data.article.author.display_name}</span><span>/{data.article.slug}</span></p>
-      <div className="row">
-        {data.status === 'published' && <button type="button" className="btn btn-danger" onClick={() => set_action('hide')}>{t('Hide post')}</button>}
-        {data.status === 'hidden' && <button type="button" className="btn btn-primary" onClick={() => set_action('clear')}>{t('Clear (returns to archived)')}</button>}
-        {data.status === 'archived' && <span className="hint">{t('Archived posts are read-only.')}</span>}
-      </div>
+    <div className="post">
+      <header className="post-head">
+        <Link to="/posts" className="post-back"><Icon name="arrow" size={15} />{t('Released posts')}</Link>
+        <h1>{data.article.title}</h1>
+        <p className="post-by">
+          <i aria-hidden="true">{data.article.author.display_name.charAt(0).toUpperCase()}</i>
+          <span>{data.article.author.display_name}<small>@{data.article.author.handle} · {new Date(data.article.published_at).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })} · {t('{n} min read', { n: Math.max(1, Math.round(words / 200)) })}</small></span>
+        </p>
+      </header>
+
+      <aside className="post-rail">
+        <section className="decide lg lg-strong" aria-label={t('Post state')}>
+          <dl>
+            <div><dt>{t('Post state')}</dt><dd><span className="state" data-state={data.status}>{t(data.status)}</span></dd></div>
+            <div><dt>{t('Address')}</dt><dd>/{data.article.slug}</dd></div>
+          </dl>
+          {data.status === 'published' && <button type="button" className="decide-hide" onClick={() => set_action('hide')}><Icon name="eye-off" size={17} />{t('Hide post')}</button>}
+          {data.status === 'hidden' && <button type="button" className="decide-clear" onClick={() => set_action('clear')}><Icon name="check" size={17} />{t('Clear (returns to archived)')}</button>}
+          {data.status === 'archived' && <p>{t('Archived posts are read-only.')}</p>}
+        </section>
+
+        <KatiSafety name={safety.data?.name ?? 'Kati'} level={safety.data?.level} summary={safety.data?.summary} loading={safety.loading} error={safety.error?.message} reload={safety.reload}>
+          {finding && (
+            <ul className="warnings">
+              <li data-level={finding.level}>
+                <Link to={finding.reports > 0 ? '/reports' : `/posts/${id}`}><i aria-hidden="true" /><span>{t(CATEGORY[finding.category] ?? 'Reported')}<small>{finding.reports > 0 ? `${t('{n} open reports', { n: finding.reports })}${finding.reason ? ' · ' : ''}` : ''}{finding.reason}</small></span></Link>
+              </li>
+            </ul>
+          )}
+        </KatiSafety>
+      </aside>
+
       {/* Server-sanitized HTML, the last released body. */}
-      <article className="panel lg prose" dangerouslySetInnerHTML={{ __html: data.article.html }} />
+      <article className="post-body prose lg lg-strong" dangerouslySetInnerHTML={{ __html: data.article.html }} />
+
       <ReasonDialog open={action !== undefined} title={action === 'hide' ? t('Hide this post') : t('Clear this post')} danger={action === 'hide'} confirm_label={action === 'hide' ? t('Hide post') : t('Clear post')}
         summary={action === 'hide' ? t('Readers will no longer see it. The author is told it was hidden.') : t('The post returns to the author as archived. They can publish it again.')}
         on_cancel={() => set_action(undefined)}

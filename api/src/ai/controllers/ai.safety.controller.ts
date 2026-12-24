@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, Query } from '@nestjs/common';
 import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
 import { RolePolicy } from '../../identity/policies/role.policy.js';
@@ -17,6 +17,12 @@ export class AiSafetyController {
   @Can(RolePolicy, 'staff')
   posts(@Query({ schema: posts_query }) query: z.infer<typeof posts_query>): Promise<PostSafety> {
     return this.safety.posts(query.lang);
+  }
+
+  @Get('posts/:id')
+  @Can(RolePolicy, 'staff')
+  post(@Param('id', { schema: z.uuid() }) id: string, @Query({ schema: posts_query }) query: z.infer<typeof posts_query>): Promise<PostSafety> {
+    return this.safety.post(id, query.lang);
   }
 
   @Get('activity')

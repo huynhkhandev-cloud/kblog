@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ActivityService } from '../../insights/services/activity.service.js';
 import { ModerationService } from '../../moderation/services/moderation.service.js';
+import type { Post } from '../../posts/domain/post.domain.js';
 import { AiClient, type ChatMessage } from '../client/ai.client.js';
 import { AI_CONFIG } from '../config/ai.config.tokens.js';
 import type { AiConfig } from '../config/ai.config.js';
@@ -10,6 +11,8 @@ import { clean_text } from './ai.text.util.js';
 
 const POSTS_REVIEWED = 20;
 const EXCERPT_CHARS = 1_200;
+/** One post on its own is read almost whole. */
+const SINGLE_CHARS = 8_000;
 const QUEUE_CAP = 50;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CALLS_PER_MINUTE = 10;
@@ -49,21 +52,26 @@ export class AiSafetyService {
   }
 
   async posts(language: string): Promise<PostSafety> {
-    const [rows, reports] = await Promise.all([
-      this.moderation.list_posts({ status: 'published', limit: POSTS_REVIEWED }),
-      this.moderation.list_reports({ status: 'open', limit: QUEUE_CAP }),
-    ]);
-    const posts = rows.slice(0, POSTS_REVIEWED).filter((row) => row.live);
+    const rows = await this.moderation.list_posts({ status: 'published', limit: POSTS_REVIEWED });
+    return this.review(rows.slice(0, POSTS_REVIEWED), EXCERPT_CHARS, language);
+  }
+
+  async post(id: string, language: string): Promise<PostSafety> {
+    return this.review([await this.moderation.get_post(id)], SINGLE_CHARS, language);
+  }
+
+  private async review(rows: readonly Post[], chars: number, language: string): Promise<PostSafety> {
+    const reports = await this.moderation.list_reports({ status: 'open', limit: QUEUE_CAP });
+    const posts = rows.filter((row) => row.live);
     const reported = new Map<string, number>();
     for (const report of reports) if (report.target_type === 'post') reported.set(report.target_id, (reported.get(report.target_id) ?? 0) + 1);
 
-    const offered = posts.map((post) => ({ title: post.live!.title, text: post.live!.plain_text.slice(0, EXCERPT_CHARS) }));
+    const offered = posts.map((post) => ({ title: post.live!.title, text: post.live!.plain_text.slice(0, chars) }));
     let review: ReturnType<typeof parse_review> | null = null;
     if (offered.length > 0) {
-      const key = `posts:${language}:${posts.map((post) => `${post._id}.${post.version}`).join(',')}`;
+      const key = `posts:${language}:${chars}:${posts.map((post) => `${post._id}.${post.version}`).join(',')}`;
       review = await this.ask(key, post_safety_prompt(offered, language), (raw) => parse_review(raw, offered.length));
     }
-
     const findings: PostFinding[] = posts.flatMap((post, index) => {
       const verdict = review?.verdicts.find((item) => item.n === index + 1);
       const count = reported.get(post._id) ?? 0;
